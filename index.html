@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Phần Mềm Tổ Chức Thi Đấu Cờ Vua - Cờ Tướng Trực Tuyến | HOAINAM'S SCHOOLCHESS</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Tahoma, Arial, sans-serif; }
+body { background: #f1f5f9; color: #1e293b; padding-bottom: 68px; min-height: 100vh; display: flex; flex-direction: column; }
+
+/* ====== BANNER HEADER BẮT MẮT ====== */
+.hero-banner {
+  position: relative;
+  background: linear-gradient(125deg, #071329 0%, #0f294a 45%, #0369a1 100%);
+  color: #ffffff;
+  padding: 16px 22px 14px;
+  border-bottom: 3px solid #f59e0b;
+  overflow: hidden;
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.28);
+}
+.hero-banner::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(255,255,255,0.035) 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, rgba(255,255,255,0.035) 75%),
+    linear-gradient(-45deg, transparent 75%, rgba(255,255,255,0.035) 75%);
+  background-size: 36px 36px;
+  background-position: 0 0, 0 18px, 18px -18px, -18px 0;
+  pointer-events: none;
+}
+.hero-banner::after {
+  content: "♚ ♛ ♜ ♝ ♞ ♟";
+  position: absolute;
+  right: 18px;
+  top: 6px;
+  font-size: 2.8rem;
+  letter-spacing: 8px;
+  color: rgba(251, 191, 36, 0.09);
+  pointer-events: none;
+  user-select: none;
+}
+.banner-inner {
+  position: relative;
+  z-index: 2;
+  max-width: 1260px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.brand-emblem {
+  width: 54px;
+  height: 54px;
+  border-radius: 12px;
+  background: linear-gradient(145deg, #f59e0b, #d97706);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.75rem;
+  color: #0f172a;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.45), inset 0 1px 0 rgba(255,255,255,0.5);
+  border: 2px solid #fde68a;
+  flex-shrink: 0;
+}
+.brand-text-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.banner-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: #fde68a;
+}
+.banner-pill {
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.55);
+  color: #fef08a;
+  padding: 1px 8px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+}
+.banner-main-title {
+  font-size: 1.28rem;
+  font-weight: 900;
+  letter-spacing: 0.3px;
+  line-height: 1.2;
+  background: linear-gradient(90deg, #ffffff 0%, #e0f2fe 55%, #fde68a 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  text-shadow: 0 2px 10px rgba(0,0,0,0.2);
+}
+.banner-subline {
+  font-size: 0.78rem;
+  color: #bae6fd;
+  font-weight: 600;
+}
+.header-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Trạng thái đăng nhập */
+.auth-status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 700;
+}
+.auth-status-chip.guest {
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.5);
+  color: #e2e8f0;
+}
+.auth-status-chip.admin {
+  background: rgba(22, 163, 74, 0.25);
+  border: 1px solid #4ade80;
+  color: #dcfce7;
+}
+
+.guest-banner {
+  background: linear-gradient(90deg, #fffbeb, #fef3c7);
+  border-bottom: 1px solid #fcd34d;
+  color: #92400e;
+  padding: 7px 16px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 6px 12px;
+  border-radius: 5px;
+  font-size: 0.81rem;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid transparent;
+  transition: 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.btn-blue { background: #0284c7; color: white; }
+.btn-blue:hover { background: #0369a1; }
+.btn-green { background: #16a34a; color: white; }
+.btn-green:hover { background: #15803d; }
+.btn-amber { background: #d97706; color: white; }
+.btn-amber:hover { background: #b45309; }
+.btn-gold { background: linear-gradient(135deg, #f59e0b, #d97706); color: #0f172a; font-weight: 800; border-color: #fde68a; }
+.btn-gold:hover { filter: brightness(1.08); }
+.btn-red { background: #dc2626; color: white; }
+.btn-red:hover { background: #b91c1c; }
+.btn-purple { background: #7c3aed; color: white; }
+.btn-purple:hover { background: #6d28d9; }
+.btn-gray { background: #64748b; color: white; }
+.btn-gray:hover { background: #475569; }
+.btn-outline { background: white; border-color: #cbd5e1; color: #334155; }
+.btn-outline:hover { background: #e2e8f0; }
+.btn-sm { padding: 4px 9px; font-size: 0.78rem; }
+
+.sport-bar {
+  background: #1e293b;
+  padding: 7px 16px;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.sport-tabs-left { display: flex; gap: 8px; flex-wrap: wrap; }
+.sport-tab {
+  background: #334155;
+  color: #cbd5e1;
+  border: none;
+  padding: 6px 14px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-weight: 600;
+  font-size: 0.82rem;
+  transition: 0.15s;
+}
+.sport-tab:hover { background: #475569; color: white; }
+.sport-tab.active { background: #0284c7; color: white; }
+.sport-tab.reg-tab.active { background: #16a34a; color: white; }
+
+.lock-banner {
+  display: none;
+  background: #fef2f2;
+  border-bottom: 2px solid #fca5a5;
+  color: #991b1b;
+  padding: 7px 16px;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-align: center;
+}
+
+.tab-strip {
+  background: #cbd5e1;
+  padding: 5px 10px 0 10px;
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  border-bottom: 2px solid #94a3b8;
+  min-height: 36px;
+}
+.tab-item {
+  background: #94a3b8;
+  color: #0f172a;
+  padding: 7px 14px;
+  border-radius: 5px 5px 0 0;
+  cursor: pointer;
+  font-size: 0.83rem;
+  font-weight: 700;
+  white-space: nowrap;
+  border: 1px solid #94a3b8;
+  border-bottom: none;
+}
+.tab-item:hover { background: #e2e8f0; }
+.tab-item.active { background: white; color: #0284c7; border-color: #94a3b8; padding-bottom: 8px; margin-bottom: -2px; }
+
+.container { max-width: 1240px; width: 100%; margin: 14px auto; padding: 0 10px; flex: 1; }
+.card { background: white; border-radius: 6px; border: 1px solid #cbd5e1; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 14px; overflow: hidden; }
+.card-header { padding: 10px 14px; background: #f8fafc; border-bottom: 1px solid #cbd5e1; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.card-header h3 { font-size: 0.95rem; color: #0f172a; }
+.card-body { padding: 14px; }
+
+.quick-setup-box {
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  border-radius: 6px;
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.quick-setup-title {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #1e3a8a;
+  margin-bottom: 8px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.quick-setup-row {
+  display: grid;
+  grid-template-columns: 150px 1fr 165px 155px;
+  gap: 8px;
+  align-items: center;
+}
+.quick-setup-row input, .quick-setup-row select {
+  padding: 7px 10px;
+  border: 1px solid #93c5fd;
+  border-radius: 4px;
+  font-size: 0.85rem;
+  background: white;
+  width: 100%;
+}
+
+.dash-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 10px; }
+.dash-card { border: 1px solid #cbd5e1; border-radius: 5px; padding: 12px; background: #ffffff; cursor: pointer; border-left: 4px solid #0284c7; position: relative; transition: 0.15s; }
+.dash-card:hover { transform: translateY(-1px); box-shadow: 0 3px 6px rgba(0,0,0,0.06); }
+.dash-card.ct { border-left-color: #d97706; }
+.dash-card h4 { font-size: 0.95rem; margin-bottom: 6px; padding-right: 24px; color: #0f172a; }
+.dash-meta { font-size: 0.82rem; color: #64748b; display: flex; justify-content: space-between; gap: 6px; }
+.del-div-btn { position: absolute; top: 8px; right: 8px; background: transparent; border: none; color: #94a3b8; cursor: pointer; font-weight: bold; font-size: 0.95rem; padding: 2px 5px; }
+.del-div-btn:hover { color: #dc2626; }
+
+.table-wrap { width: 100%; overflow-x: auto; }
+table.app-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+table.app-table th, table.app-table td { padding: 7px 8px; border: 1px solid #cbd5e1; text-align: left; }
+table.app-table th { background: #f1f5f9; font-weight: 700; color: #334155; }
+table.app-table tr:hover { background: #f8fafc; }
+.text-center { text-align: center !important; }
+
+.reg-sheet-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+}
+table.reg-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; min-width: 720px; }
+table.reg-table th, table.reg-table td { border: 1px solid #cbd5e1; padding: 4px; vertical-align: middle; }
+table.reg-table thead th { background: #0f172a; color: white; text-align: center; padding: 6px 4px; }
+table.reg-table thead th.cls-hdr { background: #1e293b; color: #cbd5e1; width: 72px; font-size: 0.76rem; }
+.reg-hdr-cell { display: flex; align-items: center; gap: 4px; }
+.reg-hdr-input {
+  width: 100%;
+  background: #1e293b;
+  color: #38bdf8;
+  border: 1px solid #475569;
+  border-radius: 3px;
+  padding: 4px 6px;
+  font-weight: 700;
+  font-size: 0.8rem;
+}
+.reg-hdr-input:focus { outline: none; border-color: #38bdf8; background: #0f172a; }
+.reg-hdr-input:disabled { opacity: 0.85; cursor: default; }
+.reg-cell-input {
+  width: 100%;
+  border: 1px solid transparent;
+  padding: 4px 6px;
+  font-size: 0.82rem;
+  border-radius: 3px;
+  background: transparent;
+}
+.reg-cell-input:focus { outline: none; border-color: #0284c7; background: #f0f9ff; }
+.reg-cell-input:disabled { color: #334155; cursor: default; }
+.reg-cls-input { text-align: center; font-weight: 600; color: #334155; }
+.reg-del-col { background: transparent; border: none; color: #f87171; cursor: pointer; font-weight: bold; font-size: 0.85rem; padding: 2px 4px; }
+.reg-del-col:hover { color: #ef4444; }
+
+.match-item { display: grid; grid-template-columns: 64px 1fr 155px 1fr 75px; align-items: center; padding: 8px 10px; border-bottom: 1px solid #e2e8f0; gap: 6px; }
+.match-item:nth-child(even) { background: #f8fafc; }
+.badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-weight: 700; font-size: 0.72rem; background: #e0f2fe; color: #0369a1; }
+.btn-res { padding: 4px 7px; border: 1px solid #cbd5e1; background: white; border-radius: 3px; font-weight: 700; cursor: pointer; font-size: 0.78rem; }
+.btn-res:hover:not(:disabled) { background: #e0f2fe; border-color: #0284c7; }
+.btn-res.active { background: #0284c7; color: white; border-color: #0284c7; }
+.btn-res:disabled { cursor: default; opacity: 0.75; }
+
+.subtabs { display: flex; gap: 6px; border-bottom: 2px solid #e2e8f0; margin-bottom: 12px; overflow-x: auto; }
+.subtab { padding: 6px 14px; cursor: pointer; font-size: 0.83rem; font-weight: 700; color: #64748b; border-bottom: 2px solid transparent; margin-bottom: -2px; white-space: nowrap; }
+.subtab:hover { color: #0284c7; }
+.subtab.active { color: #0284c7; border-bottom-color: #0284c7; }
+
+.round-nav-panel {
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px 12px;
+  margin-bottom: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.round-nav-buttons { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+.round-tab-btn { padding: 6px 14px; border-radius: 4px; border: 1px solid #cbd5e1; background: white; cursor: pointer; font-size: 0.83rem; font-weight: 700; color: #334155; }
+.round-tab-btn:hover { background: #e2e8f0; }
+.round-tab-btn.active { background: #0284c7; color: white; border-color: #0284c7; }
+.round-tab-btn.is-locked { border-left: 3px solid #dc2626; }
+
+.modal { position: fixed; top:0; left:0; right:0; bottom:0; background: rgba(15,23,42,0.6); display: none; align-items: center; justify-content: center; z-index: 100; padding: 10px; backdrop-filter: blur(2px); }
+.modal.open { display: flex; }
+.modal-box { background: white; border-radius: 10px; width: 100%; max-width: 800px; padding: 20px; box-shadow: 0 18px 40px rgba(0,0,0,0.28); max-height: 92vh; overflow-y: auto; }
+.modal-box h4 { margin-bottom: 10px; font-size: 1.02rem; color: #0f172a; }
+.modal-box input, .modal-box textarea, .modal-box select { width: 100%; padding: 8px 10px; margin-bottom: 10px; border: 1px solid #cbd5e1; border-radius: 5px; font-size: 0.86rem; }
+.helper-note { background: #eff6ff; border: 1px solid #bfdbfe; padding: 9px 11px; border-radius: 5px; font-size: 0.8rem; color: #1e40af; margin-bottom: 10px; line-height: 1.5; }
+.drop-zone {
+  border: 2px dashed #0284c7;
+  background: #f0f9ff;
+  border-radius: 6px;
+  padding: 18px;
+  text-align: center;
+  margin-bottom: 10px;
+  cursor: pointer;
+  transition: 0.15s;
+}
+.drop-zone:hover, .drop-zone.dragover { background: #e0f2fe; border-color: #0369a1; }
+
+.mode-tabs { display: flex; gap: 6px; margin-bottom: 12px; border-bottom: 2px solid #e2e8f0; }
+.mode-tab { padding: 7px 14px; font-size: 0.83rem; font-weight: 700; cursor: pointer; color: #64748b; border-bottom: 2px solid transparent; margin-bottom: -2px; }
+.mode-tab.active { color: #0284c7; border-bottom-color: #0284c7; }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+.pass-input-wrap { position: relative; margin-bottom: 10px; }
+.pass-input-wrap input { margin-bottom: 0; padding-right: 40px; }
+.pass-toggle-btn {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  font-size: 1rem;
+  color: #64748b;
+}
+
+/* ====== FOOTER & NHÃN TÁC GIẢ CUỐI GÓC ====== */
+.app-footer {
+  background: #0f172a;
+  color: #cbd5e1;
+  border-top: 2px solid #0284c7;
+  padding: 10px 18px;
+  font-size: 0.8rem;
+  margin-top: auto;
+}
+.app-footer-inner {
+  max-width: 1240px;
+  margin: 0 auto;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.author-corner-badge {
+  position: fixed;
+  right: 12px;
+  bottom: 10px;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border: 1px solid #38bdf8;
+  border-left: 4px solid #f59e0b;
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.25);
+  backdrop-filter: blur(4px);
+}
+.author-corner-badge strong { color: #fde68a; }
+
+.admin-only { display: inline-flex; }
+.admin-only-block { display: block; }
+body.is-guest .admin-only,
+body.is-guest .admin-only-block { display: none !important; }
+
+.print-only { display: none; }
+@media print {
+  .hero-banner, .guest-banner, .sport-bar, .lock-banner, .tab-strip, .subtabs, .round-nav-panel, .btn, .no-print, .app-footer, .author-corner-badge { display: none !important; }
+  body { background: white; font-size: 10pt; padding: 0; }
+  .container { max-width: 100%; margin: 0; padding: 0; }
+  .card { border: none; box-shadow: none; margin: 0; }
+  .card-header { display: none; }
+  .card-body { padding: 0; }
+  .print-only { display: block !important; margin-bottom: 15px; text-align: center; }
+  .print-signatures { display: flex !important; justify-content: space-between; margin-top: 30px; page-break-inside: avoid; }
+}
+
+@media (max-width: 820px) {
+  .quick-setup-row { grid-template-columns: 1fr 1fr; }
+  .form-row { grid-template-columns: 1fr; }
+  .match-item {
+    grid-template-columns: 56px 1fr;
+    row-gap: 6px;
+  }
+  .match-header-row { display: none; }
+  .banner-main-title { font-size: 1.08rem; }
+}
+@media (max-width: 540px) {
+  .quick-setup-row { grid-template-columns: 1fr; }
+  .hero-banner { padding: 12px; }
+  .brand-emblem { width: 44px; height: 44px; font-size: 1.4rem; }
+  .author-corner-badge { left: 10px; right: 10px; text-align: center; font-size: 0.74rem; }
+}
+</style>
+</head>
+<body class="is-guest">
+
+<!-- BANNER ĐẦU TRANG BẮT MẮT -->
+<header class="hero-banner">
+  <div class="banner-inner">
+    <div class="brand-block">
+      <div class="brand-emblem" aria-hidden="true">♟♜</div>
+      <div class="brand-text-wrap">
+        <div class="banner-kicker">
+          <span>HOAINAM'S SCHOOLCHESS</span>
+          <span class="banner-pill">ONLINE EDITION</span>
+        </div>
+        <div class="banner-main-title">PHẦN MỀM TỔ CHỨC THI ĐẤU CỜ VUA – CỜ TƯỚNG TRỰC TUYẾN</div>
+        <div class="banner-subline">Hệ Thụy Sĩ Chuẩn 5–11 Ván • Đồng Bộ File Excel (.xlsx) • Xếp Hạng Tự Động</div>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <span id="auth-status-chip" class="auth-status-chip guest">👁 Chế độ Xem</span>
+      <button class="btn btn-gold" id="btn-login-open" onclick="openLoginModal()">🔑 Đăng Nhập BTC</button>
+
+      <button class="btn btn-green admin-only" onclick="openDynamicExcelImport('file')">📥 Nhập Excel</button>
+      <button class="btn btn-amber" onclick="downloadTemplateXlsx()">⬇ Mẫu Excel</button>
+      <button class="btn btn-purple admin-only" onclick="openBackupModal()">💾 Sao Lưu</button>
+      <button class="btn btn-blue" onclick="openAudit()">📋 Biên Bản Sửa</button>
+      <button class="btn btn-red admin-only" id="btn-lock-all" onclick="toggleLockAll()">🔒 Khóa Toàn Giải</button>
+      <button class="btn btn-gray admin-only" onclick="openChangePassModal()" title="Đổi mật khẩu quản trị">⚙ Đổi MK</button>
+      <button class="btn btn-outline admin-only" onclick="logoutAdmin()">🚪 Đăng Xuất</button>
+    </div>
+  </div>
+</header>
+
+<!-- THANH THÔNG BÁO CHẾ ĐỘ XEM KHI CHƯA ĐĂNG NHẬP -->
+<div class="guest-banner no-print" id="guest-banner">
+  <span>🛡 Đang ở chế độ <strong>CHỈ XEM CÔNG KHAI</strong> — Mọi thao tác chỉnh sửa, nhập điểm và bốc thăm đều được bảo vệ.</span>
+  <button class="btn btn-sm btn-gold" onclick="openLoginModal()">🔑 Đăng nhập Ban Tổ Chức để mở full chức năng</button>
+</div>
+
+<div class="lock-banner" id="lock-all-banner">
+  🔒 TOÀN GIẢI ĐANG BỊ KHÓA — Chế độ chỉ xem. Bấm nút "🔓 Mở Khóa Toàn Giải" ở góc trên bên phải (cần mật khẩu BTC) để chỉnh sửa.
+</div>
+
+<div class="sport-bar no-print">
+  <div class="sport-tabs-left">
+    <button class="sport-tab active" id="tab-dash" onclick="switchView('DASH')">📊 Bảng Tổng Quan</button>
+    <button class="sport-tab" id="tab-cv" onclick="setSport('CV')">♟ Cờ Vua (<span id="count-cv">0</span>)</button>
+    <button class="sport-tab" id="tab-ct" onclick="setSport('CT')">♜ Cờ Tướng (<span id="count-ct">0</span>)</button>
+    <button class="sport-tab reg-tab" id="tab-reg" onclick="switchView('REG')">📝 Bảng Đăng Ký Trực Tuyến</button>
+  </div>
+  <div style="font-size:0.79rem; color:#94a3b8;">
+    Tích hợp File Mẫu Excel (.xlsx) • Tải File / Dán Trực Tiếp • Hệ Thụy Sĩ 5–11 Ván
+  </div>
+</div>
+
+<!-- THANH TAB CHROME HIỂN THỊ ĐÚNG TÊN NHÓM ĐĂNG KÝ -->
+<div class="tab-strip no-print" id="chrome-tabs"></div>
+
+<div class="container">
+  <!-- VIEW 1: DASHBOARD (BẢNG TỔNG QUAN) -->
+  <div id="view-dash" class="card">
+    <div class="card-header">
+      <h3>BẢNG TỔNG QUAN ĐIỀU HÀNH GIẢI ĐẤU (<span id="total-div-count">0</span> BẢNG)</h3>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-sm btn-green" onclick="switchView('REG')">📝 Mở Bảng Đăng Ký Mẫu</button>
+        <button class="btn btn-sm btn-outline admin-only" onclick="resetAllData()">🔄 Làm Mới Giải Đấu</button>
+      </div>
+    </div>
+    <div class="card-body">
+
+      <!-- KHUNG THIẾT LẬP NHANH TRỰC TIẾP TRÊN BẢNG TỔNG QUAN (CHỈ HIỆN KHI ĐÃ ĐĂNG NHẬP) -->
+      <div class="quick-setup-box admin-only-block">
+        <div class="quick-setup-title">
+          <span>⚙ KHỞI TẠO NHANH BẢNG ĐẤU HOẶC ĐỒNG BỘ TỪ EXCEL</span>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-green" onclick="openDynamicExcelImport('file')">📂 Tải File Excel (.xlsx)</button>
+            <button class="btn btn-sm btn-blue" onclick="openDynamicExcelImport('paste')">📋 Dán Từ Excel (Ctrl+V)</button>
+            <button class="btn btn-sm btn-amber" onclick="downloadTemplateXlsx()">⬇ Tải Mẫu Excel</button>
+          </div>
+        </div>
+        <div class="quick-setup-row">
+          <select id="dash-new-sport">
+            <option value="CV">♟ Môn: Cờ Vua</option>
+            <option value="CT">♜ Môn: Cờ Tướng</option>
+          </select>
+          <input type="text" id="dash-new-name" placeholder="Nhập tên bảng đấu (VD: Cờ vua Nữ lớp 8, Nam THCS...)" onkeydown="if(event.key==='Enter') quickCreateDivisionFromDash()">
+          <select id="dash-new-rounds">
+            <option value="7">Số ván đấu: 7 Ván</option>
+            <option value="9">Số ván đấu: 9 Ván</option>
+            <option value="5">Số ván đấu: 5 Ván</option>
+            <option value="6">Số ván đấu: 6 Ván</option>
+            <option value="8">Số ván đấu: 8 Ván</option>
+            <option value="11">Số ván đấu: 11 Ván</option>
+          </select>
+          <button class="btn btn-blue" onclick="quickCreateDivisionFromDash()">➕ Thêm Bảng Đấu</button>
+        </div>
+      </div>
+
+      <h4 style="margin: 6px 0 8px; color:#0369a1;">♟ DANH SÁCH BẢNG ĐẤU CỜ VUA</h4>
+      <div class="dash-grid" id="grid-cv"></div>
+
+      <h4 style="margin: 18px 0 8px; color:#b45309;">♜ DANH SÁCH BẢNG ĐẤU CỜ TƯỚNG</h4>
+      <div class="dash-grid" id="grid-ct"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 2: BẢNG ĐĂNG KÝ TRỰC TUYẾN -->
+  <div id="view-reg" class="card" style="display:none;">
+    <div class="card-header">
+      <div>
+        <h3>📝 BẢNG ĐĂNG KÝ ĐỘNG TRỰC TUYẾN (TÍCH HỢP MẪU EXCEL)</h3>
+        <div style="font-size:0.78rem; color:#64748b; margin-top:2px;">
+          Nhập trực tiếp danh sách VĐV ngay trên web (cần đăng nhập BTC) hoặc tải file mẫu <code>MAU_DANG_KY_DONG_HOAINAM_SCHOOLCHESS.xlsx</code>.
+        </div>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-amber" onclick="downloadTemplateXlsx()">⬇ Tải File Mẫu (.xlsx)</button>
+        <button class="btn btn-outline" onclick="switchView('DASH')">⬅ Về Bảng Tổng Quan</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="reg-sheet-bar">
+        <div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center;">
+          <button class="btn btn-sm btn-blue" id="reg-btn-cv" onclick="setRegSport('CV')">♟ Sheet CO_VUA</button>
+          <button class="btn btn-sm btn-outline" id="reg-btn-ct" onclick="setRegSport('CT')">♜ Sheet CO_TUONG</button>
+          <span class="admin-only" style="color:#cbd5e1;">|</span>
+          <button class="btn btn-sm btn-outline admin-only" onclick="addRegGroup()">➕ Thêm Nhóm/Cột</button>
+          <button class="btn btn-sm btn-outline admin-only" onclick="addRegRows(5)">➕ Thêm 5 Dòng</button>
+          <button class="btn btn-sm btn-outline admin-only" onclick="clearRegSampleStudents()">🧹 Xóa Tên Mẫu</button>
+          <button class="btn btn-sm btn-outline admin-only" onclick="restoreRegTemplate()">↺ Khôi Phục Mẫu Gốc</button>
+        </div>
+        <div class="admin-only" style="gap:6px; flex-wrap:wrap; align-items:center;">
+          <select id="reg-sync-rounds" style="padding:5px 8px; border:1px solid #93c5fd; border-radius:4px; font-size:0.8rem; font-weight:700;">
+            <option value="7">7 Ván</option>
+            <option value="9">9 Ván</option>
+            <option value="5">5 Ván</option>
+            <option value="6">6 Ván</option>
+            <option value="8">8 Ván</option>
+            <option value="11">11 Ván</option>
+          </select>
+          <button class="btn btn-sm btn-green" onclick="syncRegToTournament(false)">🚀 Đồng Bộ Sheet Này</button>
+          <button class="btn btn-sm btn-blue" onclick="syncRegToTournament(true)">🚀 Đồng Bộ Cả 2 Môn</button>
+        </div>
+      </div>
+
+      <div class="table-wrap" id="reg-table-container"></div>
+    </div>
+  </div>
+
+  <!-- VIEW 3: CHI TIẾT BẢNG ĐẤU -->
+  <div id="view-div" class="card" style="display:none;">
+    <div class="card-header no-print">
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <h3 id="div-name-header">Bảng đấu</h3>
+        <span class="badge" id="div-rounds-badge" style="background:#fef3c7; color:#b45309; font-size:0.8rem;">7 Ván</span>
+        <button class="btn btn-sm btn-outline admin-only" onclick="openEditDivisionModal()">⚙ Đổi Tên Bảng / Số Ván</button>
+      </div>
+      <div style="display:flex; gap:6px; flex-wrap:wrap;">
+        <button class="btn btn-outline" onclick="switchView('DASH')">⬅ Về Bảng Tổng Quan</button>
+        <button class="btn btn-outline" onclick="window.print()">🖨 In Trang Này</button>
+      </div>
+    </div>
+
+    <div class="print-only">
+      <h2 style="font-size:1.2rem; text-transform:uppercase;" id="print-title-doc">BIÊN BẢN KẾT QUẢ THI ĐẤU</h2>
+      <p style="font-size:0.9rem; margin-top:4px;" id="print-subtitle-doc"></p>
+    </div>
+
+    <div class="card-body">
+      <div class="subtabs no-print">
+        <div class="subtab active" id="subtab-btn-pairing" onclick="setSub('pairing')">⚔ Thi Đấu &amp; Lịch Sử Từng Vòng</div>
+        <div class="subtab" id="subtab-btn-standings" onclick="setSub('standings')">🏆 Bảng Xếp Hạng</div>
+        <div class="subtab" id="subtab-btn-players" onclick="setSub('players')">👥 Danh Sách VĐV (<span id="player-count-tab">0</span>)</div>
+      </div>
+
+      <!-- THANH CHỌN MỞ XEM BẤT KỲ VÒNG NÀO -->
+      <div class="round-nav-panel no-print" id="round-nav-panel">
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <strong style="font-size:0.85rem; color:#0f172a;">👉 Bấm vào vòng để xem lại biên bản:</strong>
+          <div class="round-nav-buttons" id="round-btn-group"></div>
+        </div>
+        <div id="quick-back-box" style="display:none;">
+          <button class="btn btn-sm btn-outline" style="color:#0284c7; font-weight:700;" onclick="goCurrentActiveRound()">⚡ Quay lại Vòng Đang Đấu</button>
+        </div>
+      </div>
+
+      <!-- SUBTAB 1: NỘI DUNG VÒNG ĐANG CHỌN XEM -->
+      <div id="sub-pairing">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; flex-wrap:wrap; gap:6px;" class="no-print">
+          <div>
+            <strong id="round-label" style="font-size:0.95rem; color:#0284c7;">VÒNG 1 / 7</strong>
+            <span id="lock-badge" style="margin-left:6px;"></span>
+          </div>
+          <div style="display:flex; gap:5px; flex-wrap:wrap;" id="round-control-buttons">
+            <button class="btn btn-blue admin-only" id="btn-next-rnd" onclick="pairNextRound()">⚙ Bốc Thăm Vòng Tiếp Theo</button>
+            <button class="btn btn-green" id="btn-check-5" onclick="checkValid5()">✔ Kiểm Tra 5 Lớp</button>
+            <button class="btn btn-red admin-only" id="btn-lock-rnd" onclick="lockCurrentRound()">🔒 Khóa Vòng Này</button>
+            <button class="btn btn-gray admin-only" id="btn-unlock-rnd" style="display:none;" onclick="unlockCurrentRound()">🔓 Mở Khóa Để Sửa Điểm</button>
+          </div>
+        </div>
+        <div id="pairing-list"></div>
+
+        <div class="print-only print-signatures">
+          <div style="width:200px; text-align:center;">
+            <strong>TRỌNG TÀI BẢNG ĐẤU</strong><br><br><br><br>
+            <em>(Ký và ghi rõ họ tên)</em>
+          </div>
+          <div style="width:200px; text-align:center;">
+            <strong>TRƯỞNG BAN TỔ CHỨC</strong><br><br><br><br>
+            <em>(Ký và ghi rõ họ tên)</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 2: BẢNG XẾP HẠNG -->
+      <div id="sub-standings" style="display:none;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:6px;" class="no-print">
+          <strong style="font-size:0.9rem; color:#0f172a;">🏆 Bảng Xếp Hạng (Hệ số: Điểm → Buchholz → Sonneborn-Berger)</strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-sm btn-green" onclick="exportStandingsCsv()">📊 Xuất Excel (.csv)</button>
+            <button class="btn btn-sm btn-outline" onclick="window.print()">🖨 In Bảng Xếp Hạng</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th class="text-center" style="width:50px;">Hạng</th>
+                <th style="width:70px;">Mã VĐV</th>
+                <th>Họ và Tên</th>
+                <th class="text-center" style="width:70px;">Lớp</th>
+                <th class="text-center" style="width:65px;">Điểm</th>
+                <th class="text-center" style="width:75px;">Buchholz</th>
+                <th class="text-center" style="width:85px;">Sonneborn</th>
+                <th class="text-center" style="width:65px;">Số ván</th>
+              </tr>
+            </thead>
+            <tbody id="standings-tbody"></tbody>
+          </table>
+        </div>
+        <div class="print-only print-signatures">
+          <div style="width:200px; text-align:center;">
+            <strong>THƯ KÝ TỔNG HỢP</strong><br><br><br><br>
+            <em>(Ký và ghi rõ họ tên)</em>
+          </div>
+          <div style="width:200px; text-align:center;">
+            <strong>TRƯỞNG BAN TỔ CHỨC</strong><br><br><br><br>
+            <em>(Ký và ghi rõ họ tên)</em>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUBTAB 3: DANH SÁCH VĐV -->
+      <div id="sub-players" style="display:none;">
+        <div style="margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;" class="no-print">
+          <h4>Vận động viên đăng ký thi đấu bảng này</h4>
+          <div class="admin-only" style="gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-green" onclick="openBulkPasteSingle()">📋 Dán Danh Sách Bảng Này (Từ Excel / Word)</button>
+            <button class="btn btn-blue" onclick="openAddPlayer()">➕ Thêm Lẻ 1 VĐV</button>
+            <button class="btn btn-outline" style="color:#dc2626;" onclick="clearDivPlayers()">🗑 Xóa Hết VĐV Bảng Này</button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="app-table">
+            <thead>
+              <tr>
+                <th style="width:50px;" class="text-center">STT</th>
+                <th style="width:80px;">Mã VĐV</th>
+                <th>Họ và Tên</th>
+                <th class="text-center" style="width:75px;">Lớp</th>
+                <th class="text-center no-print admin-col" style="width:75px;">Xóa</th>
+              </tr>
+            </thead>
+            <tbody id="players-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- FOOTER & NHÃN TÁC GIẢ CUỐI GÓC -->
+<footer class="app-footer no-print">
+  <div class="app-footer-inner">
+    <span>♟♜ Phần mềm Tổ chức Thi đấu Cờ vua – Cờ tướng Trực tuyến • HOAINAM'S SCHOOLCHESS</span>
+    <span style="color:#fde68a; font-weight:700;">Tác giả: Nguyễn Hoài Nam và Trần Khương Duy</span>
+  </div>
+</footer>
+
+<div class="author-corner-badge no-print">
+  ✍ Tác giả: <strong>Nguyễn Hoài Nam</strong> và <strong>Trần Khương Duy</strong>
+</div>
+
+<!-- MODAL: ĐĂNG NHẬP BAN TỔ CHỨC -->
+<div class="modal" id="modal-login">
+  <div class="modal-box" style="max-width:430px;">
+    <h4>🔐 Đăng Nhập Ban Tổ Chức (BTC)</h4>
+    <div class="helper-note" id="login-msg">
+      Nhập mật khẩu quản trị để mở khóa toàn bộ chức năng: tạo bảng đấu, nhập Excel, bốc thăm, nhập điểm và quản lý giải đấu.
+    </div>
+    <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Mật khẩu Ban Tổ Chức:</label>
+    <div class="pass-input-wrap">
+      <input type="password" id="inp-login-pass" placeholder="Nhập mật khẩu BTC..." onkeydown="if(event.key==='Enter') doLoginAdmin()">
+      <button type="button" class="pass-toggle-btn" onclick="togglePassVis('inp-login-pass')" title="Hiện/ẩn mật khẩu">👁</button>
+    </div>
+    <label style="display:flex; align-items:center; gap:7px; font-size:0.82rem; color:#475569; margin-bottom:12px; cursor:pointer;">
+      <input type="checkbox" id="chk-remember-login" style="width:auto; margin:0;">
+      Ghi nhớ đăng nhập trên trình duyệt máy này
+    </label>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-outline" onclick="closeM('modal-login')">Tiếp tục Xem</button>
+      <button class="btn btn-blue" onclick="doLoginAdmin()">🔑 Đăng Nhập</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ĐỔI MẬT KHẨU QUẢN TRỊ -->
+<div class="modal" id="modal-changepass">
+  <div class="modal-box" style="max-width:430px;">
+    <h4>⚙ Đổi Mật Khẩu Ban Tổ Chức</h4>
+    <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Mật khẩu hiện tại:</label>
+    <input type="password" id="cp-old" placeholder="Nhập mật khẩu hiện tại...">
+    <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Mật khẩu mới:</label>
+    <input type="password" id="cp-new" placeholder="Nhập mật khẩu mới (tối thiểu 4 ký tự)...">
+    <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Xác nhận mật khẩu mới:</label>
+    <input type="password" id="cp-confirm" placeholder="Nhập lại mật khẩu mới..." onkeydown="if(event.key==='Enter') doChangePass()">
+    <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:6px;">
+      <button class="btn btn-outline" onclick="closeM('modal-changepass')">Hủy</button>
+      <button class="btn btn-green" onclick="doChangePass()">💾 Lưu Mật Khẩu</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: ĐỒNG BỘ TỪ FILE EXCEL (.xlsx) HOẶC DÁN TRỰC TIẾP -->
+<div class="modal" id="modal-dynamic-excel">
+  <div class="modal-box" style="max-width:820px;">
+    <h4>📥 Đồng Bộ Dữ Liệu &amp; Tên Nhóm Từ Excel</h4>
+
+    <div class="mode-tabs">
+      <div class="mode-tab active" id="imp-tab-file" onclick="switchImportTab('file')">📂 Cách 1: Chọn File Excel (.xlsx)</div>
+      <div class="mode-tab" id="imp-tab-paste" onclick="switchImportTab('paste')">📋 Cách 2: Copy &amp; Dán (Ctrl+V)</div>
+    </div>
+
+    <div class="form-row">
+      <div>
+        <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Môn Thi Đấu:</label>
+        <select id="dyn-excel-sport" style="font-weight:700; color:#0284c7;">
+          <option value="AUTO">✨ Tự động nhận diện theo Sheet (CO_VUA &amp; CO_TUONG)</option>
+          <option value="CV">♟ Ép vào Môn Cờ Vua</option>
+          <option value="CT">♜ Ép vào Môn Cờ Tướng</option>
+        </select>
+      </div>
+      <div>
+        <label style="font-size:0.82rem; font-weight:700; display:block; margin-bottom:4px;">Số Ván Thi Đấu Áp Dụng:</label>
+        <select id="dyn-excel-rounds" style="font-weight:700; color:#b45309;">
+          <option value="7">7 Ván</option>
+          <option value="9">9 Ván</option>
+          <option value="5">5 Ván</option>
+          <option value="6">6 Ván</option>
+          <option value="8">8 Ván</option>
+          <option value="11">11 Ván</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-bottom:10px; background:#fef3c7; border:1px solid #fcd34d; padding:7px 10px; border-radius:4px; font-size:0.82rem;">
+      <label style="cursor:pointer; font-weight:700; color:#92400e; display:flex; align-items:center; gap:6px;">
+        <input type="checkbox" id="chk-replace-existing" checked style="width:auto; margin:0;">
+        Ghi đè danh sách mới (Tự động xóa VĐV cũ của các nhóm chưa bốc thăm để tránh bị trùng lặp khi nạp lại)
+      </label>
+    </div>
+
+    <!-- PANEL 1: UPLOAD FILE XLSX -->
+    <div id="imp-panel-file">
+      <div class="helper-note">
+        <strong>Tải lên trực tiếp file Excel mẫu (<code>MAU_DANG_KY_DONG_HOAINAM_SCHOOLCHESS.xlsx</code>):</strong><br>
+        • Phần mềm tự động đọc đồng thời cả 2 sheet <strong>CO_VUA</strong> và <strong>CO_TUONG</strong> trong 1 lần chọn file!<br>
+        • Chạy tốt cả khi có mạng lẫn ngoại tuyến (tích hợp sẵn bộ giải mã <code>.xlsx</code> ngay trong trang web).
+      </div>
+      <div class="drop-zone" id="xlsx-drop-zone" onclick="document.getElementById('inp-xlsx-file').click()">
+        <div style="font-size:1.6rem; margin-bottom:6px;">📄</div>
+        <div style="font-weight:700; color:#0369a1; margin-bottom:4px;">Bấm vào đây để chọn file Excel (.xlsx) hoặc kéo thả file vào khung này</div>
+        <div id="xlsx-file-status" style="font-size:0.8rem; color:#64748b;">Chưa chọn file nào</div>
+        <input type="file" id="inp-xlsx-file" accept=".xlsx,.xls" style="display:none;" onchange="handleXlsxFileSelected(this.files)">
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <button class="btn btn-amber" onclick="downloadTemplateXlsx()">⬇ Tải File Mẫu Excel Gốc (.xlsx)</button>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline" onclick="closeM('modal-dynamic-excel')">Đóng</button>
+          <button class="btn btn-green" onclick="processUploadedXlsx()">🚀 Đọc File &amp; Đồng Bộ Ngay</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANEL 2: PASTE FROM EXCEL -->
+    <div id="imp-panel-paste" style="display:none;">
+      <div class="helper-note">
+        <strong>Cách dán nhanh từ Excel:</strong><br>
+        1. Trong file Excel đăng ký, bôi đen <strong>từ dòng tiêu đề chứa tên các nhóm</strong> (hoặc từ dòng 1) xuống hết danh sách học sinh và nhấn <strong>Ctrl + C</strong>.<br>
+        2. Chọn đúng Môn (Cờ Vua / Cờ Tướng) ở trên, sau đó dán (<strong>Ctrl + V</strong>) vào khung trắng bên dưới.
+      </div>
+      <textarea id="txt-dynamic-excel" rows="9" placeholder="Bôi đen từ dòng tên các nhóm + danh sách học sinh trong Excel rồi dán (Ctrl + V) vào đây..."></textarea>
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <span style="font-size:0.8rem; color:#64748b;">Tên nhóm trên thanh Tab sẽ trùng khớp 100% với tên cột trong bảng đăng ký!</span>
+        <div style="display:flex; gap:6px;">
+          <button class="btn btn-outline" onclick="closeM('modal-dynamic-excel')">Đóng</button>
+          <button class="btn btn-green" onclick="processDynamicExcelImport()">🚀 Đồng Bộ Tên Nhóm &amp; Nạp Dữ Liệu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: CHỈNH SỬA TÊN BẢNG & SỐ VÁN -->
+<div class="modal" id="modal-edit-div">
+  <div class="modal-box" style="max-width:460px;">
+    <h4>⚙ Đổi Tên Bảng Đấu &amp; Số Ván</h4>
+    <label style="font-size:0.82rem; font-weight:700;">Tên Bảng Đấu (Hiển thị trên thanh Tab):</label>
+    <input type="text" id="edit-div-name">
+
+    <label style="font-size:0.82rem; font-weight:700;">Số Ván Thi Đấu Tối Đa:</label>
+    <select id="edit-div-rounds">
+      <option value="5">5 Ván</option>
+      <option value="6">6 Ván</option>
+      <option value="7">7 Ván</option>
+      <option value="8">8 Ván</option>
+      <option value="9">9 Ván</option>
+      <option value="11">11 Ván</option>
+    </select>
+
+    <div style="text-align:right; margin-top:8px;">
+      <button class="btn btn-outline" onclick="closeM('modal-edit-div')">Hủy</button>
+      <button class="btn btn-blue" onclick="saveEditDivision()">Lưu Thay Đổi</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: DÁN NHANH HÀNG LOẠT CHO 1 BẢNG ĐẤU ĐANG MỞ -->
+<div class="modal" id="modal-bulk-single">
+  <div class="modal-box" style="max-width:560px;">
+    <h4>📋 Dán Danh Sách VĐV Vào Bảng: <span id="bulk-single-divname" style="color:#0284c7;"></span></h4>
+    <div class="helper-note">
+      Bôi đen 2 cột <strong>Họ tên</strong> và <strong>Lớp</strong> (hoặc có cả cột STT ở đầu) của riêng bảng này trong Excel/Word, nhấn <strong>Ctrl + C</strong> rồi dán (<strong>Ctrl + V</strong>) vào ô dưới đây:
+    </div>
+    <textarea id="txt-bulk-single" rows="9" placeholder="Ví dụ:&#10;Nguyễn Văn An	8A1&#10;Trần Thị Bình	8A2&#10;Lê Hoàng Nam	8A1"></textarea>
+    <div style="display:flex; justify-content:flex-end; gap:8px;">
+      <button class="btn btn-outline" onclick="closeM('modal-bulk-single')">Hủy</button>
+      <button class="btn btn-green" onclick="processBulkSingle()">✔ Nạp Danh Sách Này</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: THÊM LẺ 1 VĐV -->
+<div class="modal" id="modal-player">
+  <div class="modal-box" style="max-width:420px;">
+    <h4>Thêm Vận Động Viên Mới</h4>
+    <input type="text" id="inp-pname" placeholder="Họ và Tên VĐV..." onkeydown="if(event.key==='Enter') document.getElementById('inp-pclass').focus()">
+    <input type="text" id="inp-pclass" placeholder="Lớp (VD: 8A1, 9A2)..." onkeydown="if(event.key==='Enter') savePlayer()">
+    <div style="text-align:right;">
+      <button class="btn btn-outline" onclick="closeM('modal-player')">Hủy</button>
+      <button class="btn btn-blue" onclick="savePlayer()">Lưu VĐV</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: XÁC THỰC MẬT KHẨU KHÓA/MỞ KHÓA -->
+<div class="modal" id="modal-auth">
+  <div class="modal-box" style="max-width:440px;">
+    <h4 id="auth-title">Xác thực Ban Tổ Chức</h4>
+    <input type="password" id="inp-pass" placeholder="Nhập mật khẩu BTC..." onkeydown="if(event.key==='Enter') doAuth()">
+    <div id="box-reason" style="display:none;">
+      <textarea id="inp-reason" placeholder="Lý do điều chỉnh kết quả..."></textarea>
+      <input type="text" id="inp-actor" placeholder="Họ tên người sửa điểm...">
+    </div>
+    <div style="text-align:right;">
+      <button class="btn btn-outline" onclick="closeM('modal-auth')">Hủy</button>
+      <button class="btn btn-red" onclick="doAuth()">Xác nhận</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: BIÊN BẢN SỬA -->
+<div class="modal" id="modal-audit">
+  <div class="modal-box" style="max-width:680px;">
+    <h4>📋 Biên Bản Điều Chỉnh Sau Khi Đã Khóa — HOAINAM'S SCHOOLCHESS</h4>
+    <div class="table-wrap">
+      <table class="app-table">
+        <thead>
+          <tr>
+            <th>Thời gian</th>
+            <th>Bảng</th>
+            <th class="text-center">Vòng</th>
+            <th>Người sửa</th>
+            <th>Lý do</th>
+          </tr>
+        </thead>
+        <tbody id="audit-tbody"></tbody>
+      </table>
+    </div>
+    <div style="text-align:right; margin-top:12px;">
+      <button class="btn btn-outline" onclick="closeM('modal-audit')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: SAO LƯU & KHÔI PHỤC DỮ LIỆU WEB -->
+<div class="modal" id="modal-backup">
+  <div class="modal-box" style="max-width:540px;">
+    <h4>💾 Sao Lưu &amp; Khôi Phục Dữ Liệu Giải Đấu (JSON)</h4>
+    <div class="helper-note">
+      Dữ liệu giải đấu tự động lưu trong trình duyệt này (<code>localStorage</code>). Khi cần chuyển sang máy tính khác hoặc sao lưu dự phòng giữa các vòng đấu, hãy tải file sao lưu <code>.json</code> về máy.
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:14px;">
+      <button class="btn btn-blue" onclick="exportBackupJson()">⬇ Tải File Sao Lưu (.json)</button>
+      <button class="btn btn-green" onclick="document.getElementById('inp-json-backup').click()">⬆ Khôi Phục Từ File (.json)</button>
+      <input type="file" id="inp-json-backup" accept=".json" style="display:none;" onchange="importBackupJson(this)">
+    </div>
+    <div style="text-align:right;">
+      <button class="btn btn-outline" onclick="closeM('modal-backup')">Đóng</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ================================================================
+   FILE MẪU EXCEL GỐC ĐƯỢC NHÚNG TRỰC TIẾP (MAU_DANG_KY_DONG_HOAINAM_SCHOOLCHESS.xlsx)
+   ================================================================ */
+var EMBEDDED_XLSX_B64 = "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";
+var DEFAULT_REG_TEMPLATE = {"CV": [{"name": "Cờ vua Nam 6", "students": [{"name": "Nguyễn Văn An", "cls": "6A1"}, {"name": "Hoàng Gia Bảo", "cls": "6A3"}]}, {"name": "Cờ vua Nữ 6", "students": [{"name": "Trần Thị Bình", "cls": "6A2"}, {"name": "Bùi Ngọc Mai", "cls": "6A1"}]}, {"name": "Cờ vua Nam 7", "students": [{"name": "Lê Hoàng Nam", "cls": "7A1"}, {"name": "Đặng Tuấn Kiệt", "cls": "7A4"}]}, {"name": "Cờ vua Nữ 7", "students": [{"name": "Phạm Minh Thư", "cls": "7A2"}, {"name": "Ngô Bảo Châu", "cls": "7A1"}]}, {"name": "Cờ vua Nữ 8", "students": [{"name": "Đỗ Khánh Linh", "cls": "8A3"}, {"name": "Lý Hà My", "cls": "8A1"}]}], "CT": [{"name": "Cờ tướng Nam 6-7", "students": [{"name": "Trần Minh Quân", "cls": "6A2"}]}, {"name": "Cờ tướng Nữ 6-7", "students": [{"name": "Lê Thu Hà", "cls": "7A1"}]}, {"name": "Cờ tướng Nam 8-9", "students": [{"name": "Nguyễn Đức Thắng", "cls": "8A1"}]}]};
+
+var STORAGE_KEY = 'HOAINAM_SCHOOLCHESS_SYNC_V9';
+var REG_STORAGE_KEY = 'HOAINAM_SCHOOLCHESS_REG_SHEET_V1';
+var AUTH_SESSION_KEY = 'HOAINAM_SCHOOLCHESS_AUTH_SESSION';
+var AUTH_REMEMBER_KEY = 'HOAINAM_SCHOOLCHESS_AUTH_REMEMBER';
+var DEFAULT_ADMIN_PASS = '2026@';
+
+var App = {
+  lockedAll: false,
+  pass: DEFAULT_ADMIN_PASS,
+  divOrder: [],
+  divisions: {},
+  audits: []
+};
+
+var isAdminLoggedIn = false;
+
+var RegSheet = { CV: [], CT: [] };
+var curRegSport = 'CV';
+var regRowCount = 15;
+
+var curDiv = null;
+var curSub = 'pairing';
+var curSport = 'ALL';
+var curView = 'DASH';
+var viewRoundNum = 1;
+var authAction = null;
+var pendingXlsxFile = null;
+
+function escHtml(str) {
+  if (str === null || str === undefined) return '';
+  return String(str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function deepClone(obj) {
+  return JSON.parse(JSON.stringify(obj));
+}
+
+/* ================================================================
+   HỆ THỐNG ĐĂNG NHẬP & PHÂN QUYỀN BAN TỔ CHỨC (MẶC ĐỊNH: 2026@)
+   ================================================================ */
+function loadAuthState() {
+  try {
+    isAdminLoggedIn =
+      sessionStorage.getItem(AUTH_SESSION_KEY) === '1' ||
+      localStorage.getItem(AUTH_REMEMBER_KEY) === '1';
+  } catch (e) {
+    isAdminLoggedIn = false;
+  }
+}
+
+function updateAuthUI() {
+  var chip = document.getElementById('auth-status-chip');
+  var btnLogin = document.getElementById('btn-login-open');
+  var guestBanner = document.getElementById('guest-banner');
+
+  if (isAdminLoggedIn) {
+    document.body.classList.remove('is-guest');
+    chip.className = 'auth-status-chip admin';
+    chip.innerHTML = '✅ Quản trị BTC';
+    btnLogin.style.display = 'none';
+    guestBanner.style.display = 'none';
+  } else {
+    document.body.classList.add('is-guest');
+    chip.className = 'auth-status-chip guest';
+    chip.innerHTML = '👁 Chế độ Xem';
+    btnLogin.style.display = 'inline-flex';
+    guestBanner.style.display = 'flex';
+  }
+}
+
+function requireAdmin(actionHint) {
+  if (!isAdminLoggedIn) {
+    openLoginModal(actionHint || 'Vui lòng đăng nhập Ban Tổ Chức để thực hiện thao tác chỉnh sửa này.');
+    return false;
+  }
+  return true;
+}
+
+function checkNotLockedAll() {
+  if (!requireAdmin()) return false;
+  if (App.lockedAll) {
+    alert("Toàn giải đang ở chế độ KHÓA! Vui lòng bấm 'Mở Khóa Toàn Giải' (nhập mật khẩu BTC) trước khi thay đổi dữ liệu.");
+    return false;
+  }
+  return true;
+}
+
+function openLoginModal(customMsg) {
+  document.getElementById('inp-login-pass').value = '';
+  document.getElementById('inp-login-pass').type = 'password';
+  document.getElementById('chk-remember-login').checked = false;
+  document.getElementById('login-msg').innerHTML = customMsg
+    ? escHtml(customMsg)
+    : 'Nhập mật khẩu quản trị để mở khóa toàn bộ chức năng: tạo bảng đấu, nhập Excel, bốc thăm, nhập điểm và quản lý giải đấu.';
+  openM('modal-login');
+  setTimeout(function() { document.getElementById('inp-login-pass').focus(); }, 60);
+}
+
+function doLoginAdmin() {
+  var inputPass = document.getElementById('inp-login-pass').value;
+  var currentPass = App.pass || DEFAULT_ADMIN_PASS;
+  if (inputPass !== currentPass) {
+    alert("Mật khẩu không chính xác! Vui lòng thử lại.");
+    document.getElementById('inp-login-pass').focus();
+    return;
+  }
+  isAdminLoggedIn = true;
+  try {
+    sessionStorage.setItem(AUTH_SESSION_KEY, '1');
+    if (document.getElementById('chk-remember-login').checked) {
+      localStorage.setItem(AUTH_REMEMBER_KEY, '1');
+    } else {
+      localStorage.removeItem(AUTH_REMEMBER_KEY);
+    }
+  } catch (e) {}
+  closeM('modal-login');
+  renderUI();
+}
+
+function logoutAdmin() {
+  if (!confirm("Đăng xuất khỏi tài khoản Ban Tổ Chức và chuyển về chế độ Chỉ Xem?")) return;
+  isAdminLoggedIn = false;
+  try {
+    sessionStorage.removeItem(AUTH_SESSION_KEY);
+    localStorage.removeItem(AUTH_REMEMBER_KEY);
+  } catch (e) {}
+  renderUI();
+}
+
+function openChangePassModal() {
+  if (!requireAdmin()) return;
+  document.getElementById('cp-old').value = '';
+  document.getElementById('cp-new').value = '';
+  document.getElementById('cp-confirm').value = '';
+  openM('modal-changepass');
+  setTimeout(function() { document.getElementById('cp-old').focus(); }, 60);
+}
+
+function doChangePass() {
+  if (!requireAdmin()) return;
+  var oldP = document.getElementById('cp-old').value;
+  var newP = document.getElementById('cp-new').value;
+  var cfP = document.getElementById('cp-confirm').value;
+
+  if (oldP !== (App.pass || DEFAULT_ADMIN_PASS)) {
+    alert("Mật khẩu hiện tại không đúng!");
+    return;
+  }
+  if (!newP || newP.length < 4) {
+    alert("Mật khẩu mới cần tối thiểu 4 ký tự!");
+    return;
+  }
+  if (newP !== cfP) {
+    alert("Mật khẩu xác nhận không khớp!");
+    return;
+  }
+  App.pass = newP;
+  saveData();
+  closeM('modal-changepass');
+  alert("Đã đổi mật khẩu Ban Tổ Chức thành công!");
+}
+
+function togglePassVis(inputId) {
+  var el = document.getElementById(inputId);
+  if (!el) return;
+  el.type = (el.type === 'password') ? 'text' : 'password';
+}
+
+/* ================================================================
+   KHỞI TẠO & LƯU TRỮ DỮ LIỆU
+   ================================================================ */
+function initData() {
+  try {
+    var saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      var parsed = JSON.parse(saved);
+      if (parsed && parsed.divisions && parsed.divOrder) {
+        App = parsed;
+        if (!App.pass || App.pass === '123') {
+          App.pass = DEFAULT_ADMIN_PASS;
+          saveData();
+        }
+        curDiv = App.divOrder.length > 0 ? App.divOrder[0] : null;
+      }
+    }
+  } catch (e) {}
+
+  try {
+    var savedReg = localStorage.getItem(REG_STORAGE_KEY);
+    if (savedReg) {
+      var parsedReg = JSON.parse(savedReg);
+      if (parsedReg && parsedReg.CV && parsedReg.CT) {
+        RegSheet = parsedReg;
+      } else {
+        RegSheet = deepClone(DEFAULT_REG_TEMPLATE);
+      }
+    } else {
+      RegSheet = deepClone(DEFAULT_REG_TEMPLATE);
+    }
+  } catch (e) {
+    RegSheet = deepClone(DEFAULT_REG_TEMPLATE);
+  }
+
+  loadAuthState();
+}
+
+function saveData() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(App));
+  } catch (e) {}
+}
+
+function saveRegData() {
+  try {
+    localStorage.setItem(REG_STORAGE_KEY, JSON.stringify(RegSheet));
+  } catch (e) {}
+}
+
+function renderUI() {
+  updateAuthUI();
+  updateLockAllUI();
+  renderTabs();
+  renderDash();
+  renderDiv();
+  if (curView === 'REG') renderRegTable();
+}
+
+function updateLockAllUI() {
+  var btn = document.getElementById('btn-lock-all');
+  var banner = document.getElementById('lock-all-banner');
+  if (App.lockedAll) {
+    btn.className = 'btn btn-amber admin-only';
+    btn.innerHTML = '🔓 Mở Khóa Toàn Giải';
+    banner.style.display = 'block';
+  } else {
+    btn.className = 'btn btn-red admin-only';
+    btn.innerHTML = '🔒 Khóa Toàn Giải';
+    banner.style.display = 'none';
+  }
+}
+
+function renderTabs() {
+  var c = document.getElementById('chrome-tabs');
+  if (App.divOrder.length === 0) {
+    c.innerHTML = '<div style="padding:7px 12px; font-size:0.8rem; color:#475569; font-style:italic;">Chưa có bảng đấu nào. Đăng nhập BTC để khởi tạo bảng đấu, dùng Bảng Đăng Ký Trực Tuyến hoặc tải file Excel (.xlsx)...</div>';
+    return;
+  }
+
+  var h = '';
+  for (var i = 0; i < App.divOrder.length; i++) {
+    var id = App.divOrder[i];
+    var d = App.divisions[id];
+    if (!d) continue;
+    if (curSport !== 'ALL' && d.sport !== curSport) continue;
+    var act = (curDiv === d.id && curView === 'DIV') ? 'active' : '';
+    var icon = d.sport === 'CV' ? '♟ ' : '♜ ';
+    h += '<div class="tab-item ' + act + '" onclick="selectDiv(\'' + escHtml(d.id) + '\')">' + icon + escHtml(d.name) + ' <span class="badge">V' + d.curRnd + '/' + d.totalRounds + '</span></div>';
+  }
+  c.innerHTML = h || '<div style="padding:7px 12px; font-size:0.8rem; color:#475569; font-style:italic;">Không có bảng đấu nào thuộc môn đang lọc.</div>';
+}
+
+function renderDash() {
+  var gCV = document.getElementById('grid-cv');
+  var gCT = document.getElementById('grid-ct');
+  gCV.innerHTML = '';
+  gCT.innerHTML = '';
+
+  var cvCount = 0;
+  var ctCount = 0;
+
+  for (var i = 0; i < App.divOrder.length; i++) {
+    var id = App.divOrder[i];
+    var d = App.divisions[id];
+    if (!d) continue;
+
+    if (d.sport === 'CV') cvCount++;
+    else ctCount++;
+
+    var isLocked = d.curRnd > 0 && d.rounds[d.curRnd] && d.rounds[d.curRnd].locked;
+    var box = document.createElement('div');
+    box.className = 'dash-card ' + (d.sport === 'CT' ? 'ct' : '');
+    (function(divId) {
+      box.onclick = function() { selectDiv(divId); };
+    })(d.id);
+
+    var delBtnHtml = isAdminLoggedIn
+      ? '<button class="del-div-btn" title="Xóa bảng đấu này" onclick="deleteDivision(event, \'' + escHtml(d.id) + '\')">✕</button>'
+      : '';
+
+    box.innerHTML =
+      delBtnHtml +
+      '<h4>' + escHtml(d.name) + '</h4>' +
+      '<div class="dash-meta">' +
+        '<span>VĐV: <strong>' + d.players.length + '</strong></span>' +
+        '<span>' + (isLocked ? '🔒 Đã khóa V' + d.curRnd + '/' + d.totalRounds : 'Tiến độ: Vòng ' + d.curRnd + '/' + d.totalRounds) + '</span>' +
+      '</div>';
+
+    if (d.sport === 'CV') gCV.appendChild(box);
+    else gCT.appendChild(box);
+  }
+
+  document.getElementById('count-cv').innerHTML = cvCount;
+  document.getElementById('count-ct').innerHTML = ctCount;
+  document.getElementById('total-div-count').innerHTML = App.divOrder.length;
+
+  var emptyHint = isAdminLoggedIn
+    ? 'Nhập tên bảng ở khung phía trên, mở Bảng Đăng Ký Trực Tuyến hoặc tải file Excel (.xlsx).'
+    : 'Chưa có bảng đấu nào được công bố.';
+  if (cvCount === 0) gCV.innerHTML = '<div style="color:#64748b; font-size:0.83rem; padding:8px;">Chưa có bảng Cờ vua nào. ' + emptyHint + '</div>';
+  if (ctCount === 0) gCT.innerHTML = '<div style="color:#64748b; font-size:0.83rem; padding:8px;">Chưa có bảng Cờ tướng nào. ' + emptyHint + '</div>';
+}
+
+/* ================================================================
+   TẢI FILE MẪU EXCEL GỐC (.xlsx) NHÚNG SẴN TRONG HTML
+   ================================================================ */
+function downloadTemplateXlsx() {
+  try {
+    var binStr = atob(EMBEDDED_XLSX_B64);
+    var len = binStr.length;
+    var bytes = new Uint8Array(len);
+    for (var i = 0; i < len; i++) {
+      bytes[i] = binStr.charCodeAt(i);
+    }
+    var blob = new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'MAU_DANG_KY_DONG_HOAINAM_SCHOOLCHESS.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+  } catch (e) {
+    alert('Không thể tạo file tải xuống: ' + e.message);
+  }
+}
+
+/* ================================================================
+   BẢNG ĐĂNG KÝ TRỰC TUYẾN
+   ================================================================ */
+function setRegSport(s) {
+  curRegSport = s;
+  document.getElementById('reg-btn-cv').className = 'btn btn-sm ' + (s === 'CV' ? 'btn-blue' : 'btn-outline');
+  document.getElementById('reg-btn-ct').className = 'btn btn-sm ' + (s === 'CT' ? 'btn-amber' : 'btn-outline');
+  renderRegTable();
+}
+
+function renderRegTable() {
+  var groups = RegSheet[curRegSport] || [];
+  var maxLen = regRowCount;
+  for (var g = 0; g < groups.length; g++) {
+    if (groups[g].students.length + 2 > maxLen) {
+      maxLen = groups[g].students.length + 2;
+    }
+  }
+  regRowCount = maxLen;
+
+  if (groups.length === 0) {
+    document.getElementById('reg-table-container').innerHTML =
+      '<div style="padding:20px; text-align:center; color:#64748b;">Chưa có nhóm nào trong sheet này.</div>';
+    return;
+  }
+
+  var canEdit = isAdminLoggedIn && !App.lockedAll;
+  var disAttr = canEdit ? '' : ' disabled';
+
+  var h = '<table class="reg-table"><thead><tr><th style="width:44px;">STT</th>';
+  for (var g = 0; g < groups.length; g++) {
+    h += '<th><div class="reg-hdr-cell">' +
+      '<input class="reg-hdr-input" type="text" value="' + escHtml(groups[g].name) + '"' + disAttr + ' onchange="updateRegGroupName(' + g + ', this.value)" placeholder="Tên nhóm...">' +
+      (canEdit ? '<button class="reg-del-col" title="Xóa nhóm này" onclick="removeRegGroup(' + g + ')">✕</button>' : '') +
+    '</div></th>' +
+    '<th class="cls-hdr">LỚP</th>';
+  }
+  h += '</tr></thead><tbody>';
+
+  for (var r = 0; r < maxLen; r++) {
+    h += '<tr><td class="text-center" style="background:#f8fafc; font-weight:700; color:#64748b;">' + (r + 1) + '</td>';
+    for (var g = 0; g < groups.length; g++) {
+      var st = groups[g].students[r] || { name: '', cls: '' };
+      h += '<td><input class="reg-cell-input" type="text" value="' + escHtml(st.name) + '"' + disAttr + ' placeholder="Họ và tên..." onchange="updateRegCell(' + g + ',' + r + ',\'name\',this.value)"></td>' +
+           '<td><input class="reg-cell-input reg-cls-input" type="text" value="' + escHtml(st.cls) + '"' + disAttr + ' placeholder="Lớp" onchange="updateRegCell(' + g + ',' + r + ',\'cls\',this.value)"></td>';
+    }
+    h += '</tr>';
+  }
+  h += '</tbody></table>';
+  document.getElementById('reg-table-container').innerHTML = h;
+}
+
+function updateRegGroupName(gIdx, val) {
+  if (!checkNotLockedAll()) { renderRegTable(); return; }
+  if (!RegSheet[curRegSport][gIdx]) return;
+  RegSheet[curRegSport][gIdx].name = val.trim();
+  saveRegData();
+}
+
+function updateRegCell(gIdx, rIdx, field, val) {
+  if (!checkNotLockedAll()) { renderRegTable(); return; }
+  var grp = RegSheet[curRegSport][gIdx];
+  if (!grp) return;
+  while (grp.students.length <= rIdx) {
+    grp.students.push({ name: '', cls: '' });
+  }
+  grp.students[rIdx][field] = val.trim();
+  saveRegData();
+}
+
+function addRegGroup() {
+  if (!checkNotLockedAll()) return;
+  var defaultName = curRegSport === 'CV' ? 'Cờ vua Nhóm Mới' : 'Cờ tướng Nhóm Mới';
+  var name = prompt("Nhập tên nhóm / bảng đấu mới:", defaultName);
+  if (!name || !name.trim()) return;
+  RegSheet[curRegSport].push({ name: name.trim(), students: [] });
+  saveRegData();
+  renderRegTable();
+}
+
+function removeRegGroup(gIdx) {
+  if (!checkNotLockedAll()) return;
+  var grp = RegSheet[curRegSport][gIdx];
+  if (!grp) return;
+  if (!confirm('Xóa cột nhóm "' + grp.name + '" khỏi bảng đăng ký này?')) return;
+  RegSheet[curRegSport].splice(gIdx, 1);
+  saveRegData();
+  renderRegTable();
+}
+
+function addRegRows(n) {
+  if (!checkNotLockedAll()) return;
+  regRowCount += n;
+  renderRegTable();
+}
+
+function clearRegSampleStudents() {
+  if (!checkNotLockedAll()) return;
+  if (!confirm("Xóa toàn bộ tên học sinh trong sheet hiện tại (giữ nguyên tên các nhóm)?")) return;
+  var groups = RegSheet[curRegSport] || [];
+  for (var g = 0; g < groups.length; g++) {
+    groups[g].students = [];
+  }
+  saveRegData();
+  renderRegTable();
+}
+
+function restoreRegTemplate() {
+  if (!checkNotLockedAll()) return;
+  if (!confirm("Khôi phục lại nguyên mẫu từ file MAU_DANG_KY_DONG_HOAINAM_SCHOOLCHESS.xlsx?")) return;
+  RegSheet = deepClone(DEFAULT_REG_TEMPLATE);
+  regRowCount = 15;
+  saveRegData();
+  renderRegTable();
+}
+
+function buildMatrixFromRegGroups(groups) {
+  var header = ['STT'];
+  var maxRows = 0;
+  for (var g = 0; g < groups.length; g++) {
+    header.push(groups[g].name || '');
+    header.push('LỚP');
+    if (groups[g].students.length > maxRows) maxRows = groups[g].students.length;
+  }
+  var matrix = [header];
+  for (var r = 0; r < maxRows; r++) {
+    var row = [String(r + 1)];
+    for (var g = 0; g < groups.length; g++) {
+      var st = groups[g].students[r];
+      row.push(st && st.name ? st.name : '');
+      row.push(st && st.cls ? st.cls : '');
+    }
+    matrix.push(row);
+  }
+  return matrix;
+}
+
+function syncRegToTournament(bothSports) {
+  if (!checkNotLockedAll()) return;
+  var roundsCount = parseInt(document.getElementById('reg-sync-rounds').value, 10) || 7;
+  var sportsToSync = bothSports ? ['CV', 'CT'] : [curRegSport];
+
+  var totalGroups = 0;
+  var totalStudents = 0;
+  var totalDup = 0;
+  var summaryLines = [];
+  var firstCreatedId = null;
+
+  for (var s = 0; s < sportsToSync.length; s++) {
+    var sp = sportsToSync[s];
+    var matrix = buildMatrixFromRegGroups(RegSheet[sp] || []);
+    var res = importMatrixIntoApp(matrix, sp, roundsCount, true);
+    totalGroups += res.groupsCount;
+    totalStudents += res.totalStudents;
+    totalDup += res.skippedDuplicates;
+    if (!firstCreatedId && res.firstDivId) firstCreatedId = res.firstDivId;
+    for (var k in res.summaryMap) {
+      summaryLines.push('• ' + k + ': ' + res.summaryMap[k] + ' VĐV');
+    }
+  }
+
+  if (totalGroups === 0) {
+    alert("Không có nhóm hợp lệ nào để đồng bộ!");
+    return;
+  }
+
+  saveData();
+  if (firstCreatedId) curDiv = firstCreatedId;
+  switchView('DASH');
+  renderUI();
+
+  var msg = "Đã đồng bộ thành công " + totalGroups + " nhóm (" + roundsCount + " ván) và nạp " + totalStudents + " VĐV:\n\n" +
+    (summaryLines.length > 0 ? summaryLines.join("\n") : "(Các nhóm đã được tạo, chưa có VĐV nào)");
+  if (totalDup > 0) msg += "\n\n(Đã tự động bỏ qua " + totalDup + " dòng trùng lặp)";
+  alert(msg);
+}
+
+/* ================================================================
+   TẠO NHANH BẢNG ĐẤU TRỰC TIẾP TRÊN BẢNG TỔNG QUAN
+   ================================================================ */
+function quickCreateDivisionFromDash() {
+  if (!checkNotLockedAll()) return;
+  var sport = document.getElementById('dash-new-sport').value;
+  var name = document.getElementById('dash-new-name').value.trim();
+  var rounds = parseInt(document.getElementById('dash-new-rounds').value, 10) || 7;
+
+  if (!name) {
+    alert("Vui lòng nhập tên bảng đấu (ví dụ: Cờ vua Nữ lớp 8)!");
+    document.getElementById('dash-new-name').focus();
+    return;
+  }
+
+  for (var i = 0; i < App.divOrder.length; i++) {
+    var existing = App.divisions[App.divOrder[i]];
+    if (existing && existing.sport === sport && existing.name.toLowerCase() === name.toLowerCase()) {
+      alert('Bảng đấu "' + name + '" đã tồn tại!');
+      selectDiv(existing.id);
+      return;
+    }
+  }
+
+  var newId = 'DIV_' + new Date().getTime() + '_' + Math.floor(Math.random() * 1000);
+  App.divOrder.push(newId);
+  App.divisions[newId] = {
+    id: newId,
+    sport: sport,
+    name: name,
+    totalRounds: rounds,
+    curRnd: 0,
+    players: [],
+    rounds: {}
+  };
+
+  document.getElementById('dash-new-name').value = '';
+  saveData();
+  renderUI();
+}
+
+function openEditDivisionModal() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (!d) return;
+  document.getElementById('edit-div-name').value = d.name;
+  document.getElementById('edit-div-rounds').value = d.totalRounds.toString();
+  openM('modal-edit-div');
+}
+
+function saveEditDivision() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (!d) return;
+  var newName = document.getElementById('edit-div-name').value.trim();
+  var newRounds = parseInt(document.getElementById('edit-div-rounds').value, 10) || 7;
+
+  if (!newName) {
+    alert("Tên bảng đấu không được để trống!");
+    return;
+  }
+  if (newRounds < d.curRnd) {
+    alert("Bảng đấu đã đánh đến Vòng " + d.curRnd + ", không thể giảm tổng số ván xuống thấp hơn!");
+    return;
+  }
+
+  d.name = newName;
+  d.totalRounds = newRounds;
+  saveData();
+  closeM('modal-edit-div');
+  renderUI();
+}
+
+function deleteDivision(evt, id) {
+  evt.stopPropagation();
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[id];
+  if (!d) return;
+  if (!confirm('Bạn có chắc muốn xóa bảng đấu "' + d.name + '" không?')) return;
+
+  var nextOrder = [];
+  for (var i = 0; i < App.divOrder.length; i++) {
+    if (App.divOrder[i] !== id) nextOrder.push(App.divOrder[i]);
+  }
+  App.divOrder = nextOrder;
+  delete App.divisions[id];
+  if (curDiv === id) {
+    curDiv = App.divOrder.length > 0 ? App.divOrder[0] : null;
+  }
+  saveData();
+  renderUI();
+}
+
+/* ================================================================
+   ĐIỀU HƯỚNG & HIỂN THỊ BẢNG ĐẤU
+   ================================================================ */
+function selectDiv(id) {
+  curDiv = id;
+  var d = App.divisions[curDiv];
+  if (!d) return;
+  viewRoundNum = d.curRnd > 0 ? d.curRnd : 1;
+  switchView('DIV');
+  renderUI();
+}
+
+function switchView(v) {
+  curView = v;
+  document.getElementById('view-dash').style.display = 'none';
+  document.getElementById('view-reg').style.display = 'none';
+  document.getElementById('view-div').style.display = 'none';
+
+  document.getElementById('tab-dash').className = 'sport-tab';
+  document.getElementById('tab-reg').className = 'sport-tab reg-tab';
+
+  if (v === 'REG') {
+    document.getElementById('view-reg').style.display = 'block';
+    document.getElementById('tab-reg').className = 'sport-tab reg-tab active';
+    renderRegTable();
+  } else if (v === 'DIV' && curDiv && App.divisions[curDiv]) {
+    document.getElementById('view-div').style.display = 'block';
+  } else {
+    curView = 'DASH';
+    document.getElementById('view-dash').style.display = 'block';
+    document.getElementById('tab-dash').className = 'sport-tab active';
+  }
+  renderTabs();
+}
+
+function setSport(s) {
+  curSport = (curSport === s) ? 'ALL' : s;
+  document.getElementById('tab-cv').className = 'sport-tab ' + (curSport === 'CV' ? 'active' : '');
+  document.getElementById('tab-ct').className = 'sport-tab ' + (curSport === 'CT' ? 'active' : '');
+  renderTabs();
+}
+
+function setSub(s) {
+  curSub = s;
+  var subtabs = document.getElementsByClassName('subtab');
+  for (var i = 0; i < subtabs.length; i++) subtabs[i].className = 'subtab';
+  var targetBtn = document.getElementById('subtab-btn-' + s);
+  if (targetBtn) targetBtn.className = 'subtab active';
+
+  document.getElementById('sub-pairing').style.display = s === 'pairing' ? 'block' : 'none';
+  document.getElementById('sub-standings').style.display = s === 'standings' ? 'block' : 'none';
+  document.getElementById('sub-players').style.display = s === 'players' ? 'block' : 'none';
+  document.getElementById('round-nav-panel').style.display = s === 'pairing' ? 'flex' : 'none';
+  renderDiv();
+}
+
+function setViewRound(r) {
+  viewRoundNum = r;
+  renderDiv();
+}
+
+function goCurrentActiveRound() {
+  var d = App.divisions[curDiv];
+  if (d && d.curRnd > 0) {
+    viewRoundNum = d.curRnd;
+    renderDiv();
+  }
+}
+
+function renderDiv() {
+  if (!curDiv || !App.divisions[curDiv]) return;
+  var d = App.divisions[curDiv];
+  var sportIcon = d.sport === 'CV' ? '♟' : '♜';
+  document.getElementById('div-name-header').innerHTML = sportIcon + ' ' + escHtml(d.name);
+  document.getElementById('div-rounds-badge').innerHTML = 'Hệ Thụy Sĩ ' + d.totalRounds + ' Ván';
+  document.getElementById('player-count-tab').innerHTML = d.players.length;
+
+  if (curSub === 'standings') {
+    document.getElementById('print-title-doc').innerHTML = "BẢNG XẾP HẠNG CHÍNH THỨC — SAU VÒNG " + d.curRnd + " / " + d.totalRounds + " (HOAINAM'S SCHOOLCHESS)";
+  } else if (curSub === 'players') {
+    document.getElementById('print-title-doc').innerHTML = "DANH SÁCH VẬN ĐỘNG VIÊN THAM DỰ (HOAINAM'S SCHOOLCHESS)";
+  } else {
+    document.getElementById('print-title-doc').innerHTML = "BIÊN BẢN THI ĐẤU - VÒNG " + viewRoundNum + " / " + d.totalRounds + " (HOAINAM'S SCHOOLCHESS)";
+  }
+  document.getElementById('print-subtitle-doc').innerHTML = escHtml(d.name.toUpperCase());
+
+  var btnBox = document.getElementById('round-btn-group');
+  var quickBack = document.getElementById('quick-back-box');
+
+  if (d.curRnd === 0) {
+    btnBox.innerHTML = '<span style="font-size:0.8rem; color:#94a3b8;">Chưa có vòng đấu nào được bốc thăm</span>';
+    quickBack.style.display = 'none';
+  } else {
+    var bHtml = '';
+    for (var i = 1; i <= d.curRnd; i++) {
+      var isAct = (i === viewRoundNum) ? 'active' : '';
+      var isLock = (d.rounds[i] && d.rounds[i].locked);
+      var lockIcon = isLock ? ' 🔒' : '';
+      var lockClass = isLock ? 'is-locked' : '';
+      bHtml += '<button class="round-tab-btn ' + isAct + ' ' + lockClass + '" onclick="setViewRound(' + i + ')">Vòng ' + i + lockIcon + '</button>';
+    }
+    btnBox.innerHTML = bHtml;
+    quickBack.style.display = (viewRoundNum !== d.curRnd) ? 'block' : 'none';
+  }
+
+  if (curSub === 'pairing') renderPairing(d);
+  if (curSub === 'standings') renderStandings(d);
+  if (curSub === 'players') renderPlayers(d);
+}
+
+function getScoreBeforeRound(d, playerId, r) {
+  var sc = 0;
+  for (var k = 1; k < r; k++) {
+    var rnd = d.rounds[k];
+    if (!rnd || !rnd.pairings) continue;
+    for (var i = 0; i < rnd.pairings.length; i++) {
+      var m = rnd.pairings[i];
+      if (m.w === playerId) {
+        if (m.b === 'BYE') sc += 1;
+        else if (m.res === '1-0') sc += 1;
+        else if (m.res === '0.5-0.5') sc += 0.5;
+      } else if (m.b === playerId) {
+        if (m.res === '0-1') sc += 1;
+        else if (m.res === '0.5-0.5') sc += 0.5;
+      }
+    }
+  }
+  return sc;
+}
+
+function renderPairing(d) {
+  var pList = document.getElementById('pairing-list');
+  var btnNext = document.getElementById('btn-next-rnd');
+  var btnLock = document.getElementById('btn-lock-rnd');
+  var btnUnlock = document.getElementById('btn-unlock-rnd');
+  var btnCheck = document.getElementById('btn-check-5');
+  var badge = document.getElementById('lock-badge');
+
+  if (d.curRnd === 0) {
+    document.getElementById('round-label').innerHTML = 'CHƯA BỐC THĂM VÒNG NÀO (TỔNG ' + d.totalRounds + ' VÁN)';
+    badge.innerHTML = '';
+    btnNext.style.display = isAdminLoggedIn ? 'inline-flex' : 'none';
+    btnNext.innerHTML = '⚙ Bốc Thăm Vòng 1';
+    btnLock.style.display = 'none';
+    btnUnlock.style.display = 'none';
+    btnCheck.style.display = 'none';
+    pList.innerHTML = '<div style="color:#64748b; padding:24px; text-align:center;">Bảng <strong>' + escHtml(d.name) + '</strong> hiện có <strong>' + d.players.length + '</strong> VĐV. ' +
+      (isAdminLoggedIn ? 'Vào tab <strong>👥 Danh Sách VĐV</strong> để nạp danh sách học sinh, sau đó bấm <strong>"Bốc Thăm Vòng 1"</strong>.' : 'Chờ Ban Tổ Chức bốc thăm Vòng 1.') + '</div>';
+    return;
+  }
+
+  btnCheck.style.display = 'inline-flex';
+  var r = viewRoundNum;
+  var isCurrentActive = (r === d.curRnd);
+  var rnd = d.rounds[r];
+
+  if (!isCurrentActive) {
+    document.getElementById('round-label').innerHTML = 'ĐANG XEM BIÊN BẢN VÒNG ' + r + ' / ' + d.totalRounds + ' <span style="font-size:0.8rem; color:#b45309; font-weight:normal;">(Ván hiện tại là Ván ' + d.curRnd + ')</span>';
+  } else {
+    document.getElementById('round-label').innerHTML = 'VÒNG ĐANG THI ĐẤU: VÒNG ' + r + ' / ' + d.totalRounds;
+  }
+
+  if (rnd && rnd.locked) {
+    badge.innerHTML = '<span class="badge" style="background:#fee2e2; color:#991b1b;">🔒 ĐÃ KHÓA (CHẾ ĐỘ XEM)</span>';
+    btnLock.style.display = 'none';
+    btnUnlock.style.display = isAdminLoggedIn ? 'inline-flex' : 'none';
+    btnNext.style.display = (isAdminLoggedIn && isCurrentActive && d.curRnd < d.totalRounds) ? 'inline-flex' : 'none';
+    btnNext.innerHTML = '⚙ Bốc Thăm Vòng ' + (d.curRnd + 1);
+  } else {
+    badge.innerHTML = '<span class="badge" style="background:#fef3c7; color:#b45309;">ĐANG ĐẤU &amp; NHẬP ĐIỂM</span>';
+    btnLock.style.display = (isAdminLoggedIn && isCurrentActive) ? 'inline-flex' : 'none';
+    btnUnlock.style.display = 'none';
+    btnNext.style.display = 'none';
+  }
+
+  var pMap = {};
+  for (var i = 0; i < d.players.length; i++) pMap[d.players[i].id] = d.players[i];
+
+  var h = '<div style="border:1px solid #cbd5e1; border-radius:5px; overflow:hidden;">' +
+    '<div class="match-item match-header-row" style="background:#e2e8f0; font-weight:700;">' +
+      '<div>Bàn</div><div>Bên Trắng (Lớp &amp; Điểm)</div><div class="text-center">Kết Quả</div><div style="text-align:right;">Bên Đen (Lớp &amp; Điểm)</div><div class="text-center">Tình trạng</div>' +
+    '</div>';
+
+  var pairs = (rnd && rnd.pairings) ? rnd.pairings : [];
+  var isLockedRound = !isAdminLoggedIn || (rnd && rnd.locked) || App.lockedAll;
+
+  for (var i = 0; i < pairs.length; i++) {
+    var m = pairs[i];
+    var pw = pMap[m.w] || { name: 'Không rõ', cls: '', score: 0 };
+    var isBye = m.b === 'BYE';
+    var pb = isBye ? { name: 'BYE (Nghỉ nhận 1đ)', cls: '', score: '' } : (pMap[m.b] || { name: 'Không rõ', cls: '', score: 0 });
+
+    var wScoreTag = '';
+    var bScoreTag = '';
+    if (r > 1) {
+      var wPrevSc = getScoreBeforeRound(d, m.w, r);
+      wScoreTag = ' <span style="color:#0284c7; font-weight:700;">(' + wPrevSc + 'đ)</span>';
+      if (!isBye) {
+        var bPrevSc = getScoreBeforeRound(d, m.b, r);
+        bScoreTag = '<span style="color:#0284c7; font-weight:700;">(' + bPrevSc + 'đ)</span> ';
+      }
+    }
+
+    var wClsStr = pw.cls ? ' <span style="color:#475569; font-weight:600;">' + escHtml(pw.cls) + '</span>' : '';
+    var bClsStr = (!isBye && pb.cls) ? '<span style="color:#475569; font-weight:600;">' + escHtml(pb.cls) + '</span> ' : '';
+
+    h += '<div class="match-item">' +
+      '<div><strong>Bàn ' + m.board + '</strong></div>' +
+      '<div>⚪ <strong>' + escHtml(pw.name) + '</strong>' + wClsStr + wScoreTag + '</div>' +
+      '<div class="text-center">' +
+        (isBye ? '<span class="badge" style="background:#dcfce7;color:#166534;">1 - 0 (Bye)</span>' :
+          '<button class="btn-res ' + (m.res === '1-0' ? 'active' : '') + '" ' + (isLockedRound ? 'disabled' : '') + ' onclick="setScore(' + r + ', ' + m.board + ', \'1-0\')">1-0</button> ' +
+          '<button class="btn-res ' + (m.res === '0.5-0.5' ? 'active' : '') + '" ' + (isLockedRound ? 'disabled' : '') + ' onclick="setScore(' + r + ', ' + m.board + ', \'0.5-0.5\')">½-½</button> ' +
+          '<button class="btn-res ' + (m.res === '0-1' ? 'active' : '') + '" ' + (isLockedRound ? 'disabled' : '') + ' onclick="setScore(' + r + ', ' + m.board + ', \'0-1\')">0-1</button>'
+        ) +
+      '</div>' +
+      '<div style="text-align:right;">' + bScoreTag + bClsStr + '<strong>' + escHtml(pb.name) + '</strong> ⚫</div>' +
+      '<div class="text-center">' + (m.res ? '✅' : '⏳') + '</div>' +
+    '</div>';
+  }
+  h += '</div>';
+  pList.innerHTML = h;
+}
+
+function setScore(r, board, res) {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  var rnd = d.rounds[r];
+  if (!rnd || rnd.locked) {
+    alert("Vòng " + r + " đã khóa! Vui lòng bấm 'Mở Khóa Để Sửa Điểm' trước khi chỉnh sửa.");
+    return;
+  }
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    if (rnd.pairings[i].board === board) {
+      rnd.pairings[i].res = (rnd.pairings[i].res === res) ? null : res;
+      break;
+    }
+  }
+  calcScore(d);
+  saveData();
+  renderPairing(d);
+}
+
+/* ================================================================
+   ĐỒNG BỘ TÊN NHÓM & DỮ LIỆU TỪ FILE EXCEL (.xlsx) HOẶC DÁN (Ctrl+V)
+   ================================================================ */
+function openDynamicExcelImport(mode) {
+  if (!checkNotLockedAll()) return;
+  document.getElementById('txt-dynamic-excel').value = '';
+  pendingXlsxFile = null;
+  document.getElementById('inp-xlsx-file').value = '';
+  document.getElementById('xlsx-file-status').innerHTML = 'Chưa chọn file nào';
+  switchImportTab(mode || 'file');
+  openM('modal-dynamic-excel');
+}
+
+function switchImportTab(mode) {
+  var isFile = (mode === 'file');
+  document.getElementById('imp-tab-file').className = 'mode-tab' + (isFile ? ' active' : '');
+  document.getElementById('imp-tab-paste').className = 'mode-tab' + (!isFile ? ' active' : '');
+  document.getElementById('imp-panel-file').style.display = isFile ? 'block' : 'none';
+  document.getElementById('imp-panel-paste').style.display = isFile ? 'none' : 'block';
+  if (!isFile && document.getElementById('dyn-excel-sport').value === 'AUTO') {
+    document.getElementById('dyn-excel-sport').value = 'CV';
+  }
+}
+
+function handleXlsxFileSelected(files) {
+  if (!files || !files.length) return;
+  pendingXlsxFile = files[0];
+  document.getElementById('xlsx-file-status').innerHTML = '✅ Đã chọn: <strong>' + escHtml(pendingXlsxFile.name) + '</strong> (' + Math.round(pendingXlsxFile.size / 1024) + ' KB)';
+}
+
+(function setupDropZone() {
+  var dz = document.getElementById('xlsx-drop-zone');
+  if (!dz) return;
+  dz.addEventListener('dragover', function(e) {
+    e.preventDefault();
+    dz.classList.add('dragover');
+  });
+  dz.addEventListener('dragleave', function() {
+    dz.classList.remove('dragover');
+  });
+  dz.addEventListener('drop', function(e) {
+    e.preventDefault();
+    dz.classList.remove('dragover');
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) {
+      handleXlsxFileSelected(e.dataTransfer.files);
+    }
+  });
+})();
+
+async function parseXlsxNative(arrayBuffer) {
+  var bytes = new Uint8Array(arrayBuffer);
+  var view = new DataView(arrayBuffer);
+  var dec = new TextDecoder('utf-8');
+
+  var eocd = -1;
+  var minPos = Math.max(0, bytes.length - 65557);
+  for (var i = bytes.length - 22; i >= minPos; i--) {
+    if (view.getUint32(i, true) === 0x06054b50) {
+      eocd = i;
+      break;
+    }
+  }
+  if (eocd === -1) throw new Error('File không đúng định dạng .xlsx hợp lệ.');
+
+  var cdOffset = view.getUint32(eocd + 16, true);
+  var cdCount = view.getUint16(eocd + 10, true);
+  var entries = {};
+  var ptr = cdOffset;
+
+  for (var c = 0; c < cdCount; c++) {
+    if (view.getUint32(ptr, true) !== 0x02014b50) break;
+    var compMethod = view.getUint16(ptr + 10, true);
+    var compSize = view.getUint32(ptr + 20, true);
+    var nameLen = view.getUint16(ptr + 28, true);
+    var extraLen = view.getUint16(ptr + 30, true);
+    var commentLen = view.getUint16(ptr + 32, true);
+    var localOffset = view.getUint32(ptr + 42, true);
+    var name = dec.decode(bytes.subarray(ptr + 46, ptr + 46 + nameLen));
+    entries[name] = { compMethod: compMethod, compSize: compSize, localOffset: localOffset };
+    ptr += 46 + nameLen + extraLen + commentLen;
+  }
+
+  async function readZipText(path) {
+    var e = entries[path];
+    if (!e) return null;
+    var lo = e.localOffset;
+    var lNameLen = view.getUint16(lo + 26, true);
+    var lExtraLen = view.getUint16(lo + 28, true);
+    var start = lo + 30 + lNameLen + lExtraLen;
+    var chunk = bytes.subarray(start, start + e.compSize);
+    if (e.compMethod === 0) {
+      return dec.decode(chunk);
+    } else if (e.compMethod === 8) {
+      if (typeof DecompressionStream === 'undefined') {
+        throw new Error('Trình duyệt không hỗ trợ giải nén offline. Hãy kết nối Internet hoặc dùng Cách 2 (Copy & Dán).');
+      }
+      var ds = new DecompressionStream('deflate-raw');
+      var ab = await new Response(new Blob([chunk]).stream().pipeThrough(ds)).arrayBuffer();
+      return dec.decode(new Uint8Array(ab));
+    }
+    throw new Error('Phương thức nén không hỗ trợ: ' + e.compMethod);
+  }
+
+  function colToIdx(colStr) {
+    var idx = 0;
+    for (var k = 0; k < colStr.length; k++) {
+      idx = idx * 26 + (colStr.charCodeAt(k) - 64);
+    }
+    return idx - 1;
+  }
+
+  var parser = new DOMParser();
+  var sharedStrings = [];
+  var ssXml = await readZipText('xl/sharedStrings.xml');
+  if (ssXml) {
+    var ssDoc = parser.parseFromString(ssXml, 'application/xml');
+    var siNodes = ssDoc.getElementsByTagName('si');
+    for (var s = 0; s < siNodes.length; s++) {
+      var tNodes = siNodes[s].getElementsByTagName('t');
+      var txt = '';
+      for (var t = 0; t < tNodes.length; t++) txt += tNodes[t].textContent || '';
+      sharedStrings.push(txt);
+    }
+  }
+
+  var relMap = {};
+  var relsXml = await readZipText('xl/_rels/workbook.xml.rels');
+  if (relsXml) {
+    var relsDoc = parser.parseFromString(relsXml, 'application/xml');
+    var relNodes = relsDoc.getElementsByTagName('Relationship');
+    for (var r = 0; r < relNodes.length; r++) {
+      var rid = relNodes[r].getAttribute('Id');
+      var target = (relNodes[r].getAttribute('Target') || '').replace(/^\/+/, '');
+      if (target && target.indexOf('xl/') !== 0) target = 'xl/' + target;
+      relMap[rid] = target;
+    }
+  }
+
+  var wbXml = await readZipText('xl/workbook.xml');
+  if (!wbXml) throw new Error('Không tìm thấy xl/workbook.xml trong file.');
+  var wbDoc = parser.parseFromString(wbXml, 'application/xml');
+  var sheetNodes = wbDoc.getElementsByTagName('sheet');
+  var resultSheets = [];
+
+  for (var sh = 0; sh < sheetNodes.length; sh++) {
+    var sName = sheetNodes[sh].getAttribute('name') || ('Sheet' + (sh + 1));
+    var rId = sheetNodes[sh].getAttribute('r:id') ||
+              sheetNodes[sh].getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id');
+    var targetPath = relMap[rId] || ('xl/worksheets/sheet' + (sh + 1) + '.xml');
+    var shXml = await readZipText(targetPath);
+    if (!shXml) continue;
+
+    var shDoc = parser.parseFromString(shXml, 'application/xml');
+    var rowNodes = shDoc.getElementsByTagName('row');
+    var matrix = [];
+    for (var rn = 0; rn < rowNodes.length; rn++) {
+      var rowArr = [];
+      var cNodes = rowNodes[rn].getElementsByTagName('c');
+      for (var cn = 0; cn < cNodes.length; cn++) {
+        var cell = cNodes[cn];
+        var ref = cell.getAttribute('r') || '';
+        var mCol = ref.match(/^([A-Z]+)/);
+        var cIdx = mCol ? colToIdx(mCol[1]) : rowArr.length;
+        while (rowArr.length <= cIdx) rowArr.push('');
+
+        var cType = cell.getAttribute('t') || '';
+        var val = '';
+        if (cType === 'inlineStr') {
+          var tEls = cell.getElementsByTagName('t');
+          for (var ti = 0; ti < tEls.length; ti++) val += tEls[ti].textContent || '';
+        } else {
+          var vEl = cell.getElementsByTagName('v')[0];
+          var rawV = vEl ? (vEl.textContent || '') : '';
+          if (cType === 's') {
+            val = sharedStrings[parseInt(rawV, 10)] || '';
+          } else {
+            val = rawV;
+          }
+        }
+        rowArr[cIdx] = val;
+      }
+      matrix.push(rowArr);
+    }
+    resultSheets.push({ name: sName, matrix: matrix });
+  }
+
+  return resultSheets;
+}
+
+function detectSportForSheet(sheetName, matrix, selectedSport) {
+  if (selectedSport === 'CV' || selectedSport === 'CT') return selectedSport;
+  var up = (sheetName || '').toUpperCase();
+  if (up.indexOf('TUONG') !== -1 || up.indexOf('TƯỚNG') !== -1 || up === 'CT') return 'CT';
+  if (up.indexOf('VUA') !== -1 || up === 'CV') return 'CV';
+
+  for (var r = 0; r < Math.min(3, matrix.length); r++) {
+    var lineStr = (matrix[r] || []).join(' ').toUpperCase();
+    if (lineStr.indexOf('CỜ TƯỚNG') !== -1 || lineStr.indexOf('CO TUONG') !== -1) return 'CT';
+    if (lineStr.indexOf('CỜ VUA') !== -1 || lineStr.indexOf('CO VUA') !== -1) return 'CV';
+  }
+  return 'CV';
+}
+
+async function processUploadedXlsx() {
+  if (!checkNotLockedAll()) return;
+  if (!pendingXlsxFile) {
+    alert("Vui lòng chọn file Excel (.xlsx) trước!");
+    return;
+  }
+
+  var selectedSport = document.getElementById('dyn-excel-sport').value;
+  var roundsCount = parseInt(document.getElementById('dyn-excel-rounds').value, 10) || 7;
+  var replaceMode = document.getElementById('chk-replace-existing').checked;
+
+  try {
+    var buf = await pendingXlsxFile.arrayBuffer();
+    var sheets = [];
+
+    if (typeof XLSX !== 'undefined' && XLSX.read) {
+      var workbook = XLSX.read(buf, { type: 'array' });
+      for (var i = 0; i < workbook.SheetNames.length; i++) {
+        var sName = workbook.SheetNames[i];
+        var ws = workbook.Sheets[sName];
+        var mat = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '' });
+        sheets.push({ name: sName, matrix: mat });
+      }
+    } else {
+      sheets = await parseXlsxNative(buf);
+    }
+
+    if (sheets.length === 0) {
+      alert("Không tìm thấy sheet dữ liệu nào trong file Excel!");
+      return;
+    }
+
+    var totalGroups = 0;
+    var totalStudents = 0;
+    var skippedDuplicates = 0;
+    var summaryLines = [];
+    var firstDivId = null;
+
+    for (var s = 0; s < sheets.length; s++) {
+      var sp = detectSportForSheet(sheets[s].name, sheets[s].matrix, selectedSport);
+      var res = importMatrixIntoApp(sheets[s].matrix, sp, roundsCount, replaceMode);
+      totalGroups += res.groupsCount;
+      totalStudents += res.totalStudents;
+      skippedDuplicates += res.skippedDuplicates;
+      if (!firstDivId && res.firstDivId) firstDivId = res.firstDivId;
+      for (var k in res.summaryMap) {
+        summaryLines.push('• [' + (sp === 'CV' ? 'Cờ Vua' : 'Cờ Tướng') + '] ' + k + ': ' + res.summaryMap[k] + ' VĐV');
+      }
+    }
+
+    if (totalGroups === 0) {
+      alert("Không đọc được tên nhóm nào trong file Excel! Hãy kiểm tra lại đúng định dạng file mẫu.");
+      return;
+    }
+
+    saveData();
+    closeM('modal-dynamic-excel');
+    if (firstDivId) curDiv = firstDivId;
+    renderUI();
+
+    var msg = "Đã đọc file " + pendingXlsxFile.name + ":\nĐồng bộ " + totalGroups + " nhóm (" + roundsCount + " ván) và nạp " + totalStudents + " VĐV:\n\n" +
+      (summaryLines.length > 0 ? summaryLines.join("\n") : "(Các nhóm đã được tạo thành công)");
+    if (skippedDuplicates > 0) msg += "\n\n(Đã tự động bỏ qua " + skippedDuplicates + " dòng trùng lặp)";
+    alert(msg);
+  } catch (err) {
+    alert("Lỗi khi đọc file Excel: " + err.message);
+  }
+}
+
+function processDynamicExcelImport() {
+  if (!checkNotLockedAll()) return;
+  var raw = document.getElementById('txt-dynamic-excel').value;
+  var selectedSport = document.getElementById('dyn-excel-sport').value;
+  var roundsCount = parseInt(document.getElementById('dyn-excel-rounds').value, 10) || 7;
+  var replaceMode = document.getElementById('chk-replace-existing').checked;
+
+  if (!raw || raw.replace(/\s/g, '') === '') {
+    alert("Vui lòng dán bảng dữ liệu từ Excel vào ô trống!");
+    return;
+  }
+
+  var lines = raw.split(/\r?\n/);
+  var matrix = [];
+  for (var i = 0; i < lines.length; i++) {
+    if (lines[i].replace(/[\s\t]/g, '') !== '') {
+      matrix.push(lines[i].split('\t'));
+    }
+  }
+
+  var sport = detectSportForSheet('', matrix, selectedSport);
+  var res = importMatrixIntoApp(matrix, sport, roundsCount, replaceMode);
+
+  if (res.groupsCount === 0) {
+    alert("Không đọc được tên nhóm ở dòng tiêu đề! Vui lòng kiểm tra lại vùng copy từ Excel.");
+    return;
+  }
+  if (res.totalStudents === 0 && res.skippedDuplicates === 0) {
+    alert("Không tìm thấy học sinh nào hợp lệ dưới dòng tên nhóm!");
+    return;
+  }
+
+  saveData();
+  closeM('modal-dynamic-excel');
+  if (res.firstDivId) curDiv = res.firstDivId;
+  renderUI();
+
+  var msg = "Đã đồng
