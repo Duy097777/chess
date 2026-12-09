@@ -2176,4 +2176,800 @@ function processDynamicExcelImport() {
   if (res.firstDivId) curDiv = res.firstDivId;
   renderUI();
 
-  var msg = "Đã đồng
+  var msg = "Đã đồng bộ " + res.groupsCount + " nhóm (" + roundsCount + " ván) và nạp " + res.totalStudents + " VĐV:\n\n";
+  for (var nameKey in res.summaryMap) {
+    msg += "• " + nameKey + ": " + res.summaryMap[nameKey] + " VĐV\n";
+  }
+  if (res.skippedDuplicates > 0) {
+    msg += "\n(Đã tự động bỏ qua " + res.skippedDuplicates + " dòng trùng lặp)";
+  }
+  alert(msg);
+}
+
+function importMatrixIntoApp(rawMatrix, sport, roundsCount, replaceMode) {
+  var nonEmptyRows = [];
+  for (var i = 0; i < rawMatrix.length; i++) {
+    var row = rawMatrix[i] || [];
+    var hasAny = false;
+    for (var j = 0; j < row.length; j++) {
+      if (row[j] !== null && row[j] !== undefined && String(row[j]).trim() !== '') {
+        hasAny = true;
+        break;
+      }
+    }
+    if (hasAny) nonEmptyRows.push(row);
+  }
+
+  var emptyResult = { groupsCount: 0, totalStudents: 0, skippedDuplicates: 0, summaryMap: {}, firstDivId: null };
+  if (nonEmptyRows.length < 1) return emptyResult;
+
+  var headerRowIdx = 0;
+  for (var idx = 0; idx < Math.min(5, nonEmptyRows.length); idx++) {
+    var testCols = nonEmptyRows[idx];
+    var nonEmptyCellCount = 0;
+    var hasLopOrStt = false;
+    for (var tc = 0; tc < testCols.length; tc++) {
+      var cellVal = String(testCols[tc] == null ? '' : testCols[tc]).trim().toUpperCase();
+      if (cellVal !== '') nonEmptyCellCount++;
+      if (cellVal === 'LỚP' || cellVal === 'LOP' || cellVal === 'STT') hasLopOrStt = true;
+    }
+    if (nonEmptyCellCount >= 2 && (hasLopOrStt || idx === 0)) {
+      headerRowIdx = idx;
+      break;
+    }
+  }
+
+  var headerCols = nonEmptyRows[headerRowIdx];
+  var startCol = 0;
+  var firstHeader = String(headerCols[0] == null ? '' : headerCols[0]).trim().toUpperCase();
+  if (firstHeader === 'STT' || firstHeader === 'TT' || firstHeader === '') {
+    startCol = 1;
+  }
+
+  var colGroups = [];
+  var clearedDivs = {};
+
+  for (var c = startCol; c < headerCols.length; c += 2) {
+    var exactGroupName = String(headerCols[c] == null ? '' : headerCols[c]).trim();
+    if (!exactGroupName || exactGroupName.toUpperCase() === 'LỚP' || exactGroupName.toUpperCase() === 'LOP') continue;
+
+    var matchedDivId = null;
+    for (var k = 0; k < App.divOrder.length; k++) {
+      var existing = App.divisions[App.divOrder[k]];
+      if (existing && existing.sport === sport && existing.name.toLowerCase() === exactGroupName.toLowerCase()) {
+        matchedDivId = existing.id;
+        existing.name = exactGroupName;
+        if (existing.curRnd === 0) {
+          existing.totalRounds = roundsCount;
+          if (replaceMode && !clearedDivs[matchedDivId]) {
+            existing.players = [];
+            clearedDivs[matchedDivId] = true;
+          }
+        }
+        break;
+      }
+    }
+
+    if (!matchedDivId) {
+      matchedDivId = 'DIV_' + new Date().getTime() + '_' + sport + '_' + c + '_' + Math.floor(Math.random() * 100);
+      App.divOrder.push(matchedDivId);
+      App.divisions[matchedDivId] = {
+        id: matchedDivId,
+        sport: sport,
+        name: exactGroupName,
+        totalRounds: roundsCount,
+        curRnd: 0,
+        players: [],
+        rounds: {}
+      };
+      clearedDivs[matchedDivId] = true;
+    }
+
+    colGroups.push({
+      nameColIdx: c,
+      classColIdx: c + 1,
+      divId: matchedDivId
+    });
+  }
+
+  if (colGroups.length === 0) return emptyResult;
+
+  var summaryMap = {};
+  var totalStudents = 0;
+  var skippedDuplicates = 0;
+
+  for (var r = headerRowIdx + 1; r < nonEmptyRows.length; r++) {
+    var rowCols = nonEmptyRows[r];
+    for (var g = 0; g < colGroups.length; g++) {
+      var grp = colGroups[g];
+      var pName = String(rowCols[grp.nameColIdx] == null ? '' : rowCols[grp.nameColIdx]).trim();
+      var pClass = String(rowCols[grp.classColIdx] == null ? '' : rowCols[grp.classColIdx]).trim();
+
+      if (!pName) continue;
+      var pNameUpper = pName.toUpperCase();
+      if (pNameUpper === 'LỚP' || pNameUpper === 'LOP' || pNameUpper === 'HỌ VÀ TÊN' || pNameUpper === 'STT' || /^\d+$/.test(pName)) {
+        continue;
+      }
+
+      var targetDiv = App.divisions[grp.divId];
+      if (targetDiv && targetDiv.curRnd === 0) {
+        var isDup = false;
+        for (var ex = 0; ex < targetDiv.players.length; ex++) {
+          if (targetDiv.players[ex].name.toLowerCase() === pName.toLowerCase() &&
+              (targetDiv.players[ex].cls || '').toLowerCase() === pClass.toLowerCase()) {
+            isDup = true;
+            break;
+          }
+        }
+        if (isDup) {
+          skippedDuplicates++;
+          continue;
+        }
+
+        var num = targetDiv.players.length + 1;
+        var pid = 'V' + (num < 10 ? '0' + num : num);
+        targetDiv.players.push({
+          id: pid,
+          name: pName,
+          cls: pClass,
+          score: 0,
+          buch: 0,
+          sonn: 0,
+          hist: []
+        });
+        summaryMap[targetDiv.name] = (summaryMap[targetDiv.name] || 0) + 1;
+        totalStudents++;
+      }
+    }
+  }
+
+  return {
+    groupsCount: colGroups.length,
+    totalStudents: totalStudents,
+    skippedDuplicates: skippedDuplicates,
+    summaryMap: summaryMap,
+    firstDivId: colGroups[0].divId
+  };
+}
+
+function openBulkPasteSingle() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (d.curRnd > 0) {
+    alert("Bảng đấu này đã bắt đầu thi đấu Vòng 1, không thể thêm danh sách VĐV mới!");
+    return;
+  }
+  document.getElementById('bulk-single-divname').innerHTML = escHtml(d.name);
+  document.getElementById('txt-bulk-single').value = '';
+  openM('modal-bulk-single');
+}
+
+function processBulkSingle() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  var raw = document.getElementById('txt-bulk-single').value;
+  if (!raw || raw.replace(/\s/g, '') === '') {
+    alert("Vui lòng dán danh sách vào ô trống trước!");
+    return;
+  }
+
+  var lines = raw.split(/\r?\n/);
+  var addedCount = 0;
+
+  for (var i = 0; i < lines.length; i++) {
+    var line = lines[i].trim();
+    if (!line) continue;
+
+    var cols = line.split(/\t+/);
+    if (cols.length === 1) cols = line.split(/[,;|]+/);
+
+    var cleanCols = [];
+    for (var c = 0; c < cols.length; c++) {
+      var val = cols[c].trim();
+      if (val !== '') cleanCols.push(val);
+    }
+
+    if (cleanCols.length === 0) continue;
+
+    var firstLower = cleanCols[0].toLowerCase();
+    if (firstLower === 'stt' || firstLower.indexOf('họ tên') !== -1 || firstLower.indexOf('họ và tên') !== -1) {
+      continue;
+    }
+
+    if (/^\d+$/.test(cleanCols[0]) && cleanCols.length >= 2) {
+      cleanCols.shift();
+    }
+
+    var pName = cleanCols[0];
+    var pClass = cleanCols.length >= 2 ? cleanCols[1] : '';
+
+    if (pName) {
+      var num = d.players.length + 1;
+      var id = 'V' + (num < 10 ? '0' + num : num);
+      d.players.push({ id: id, name: pName, cls: pClass, score: 0, buch: 0, sonn: 0, hist: [] });
+      addedCount++;
+    }
+  }
+
+  if (addedCount === 0) {
+    alert("Không nhận diện được dòng dữ liệu hợp lệ nào!");
+    return;
+  }
+
+  saveData();
+  closeM('modal-bulk-single');
+  renderUI();
+  alert("Đã nạp thành công " + addedCount + " VĐV vào bảng " + d.name + "!");
+}
+
+function clearDivPlayers() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (d.curRnd > 0) {
+    alert("Bảng đấu đã bắt đầu thi đấu, không thể xóa danh sách VĐV!");
+    return;
+  }
+  if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ VĐV của bảng " + d.name + " không?")) return;
+  d.players = [];
+  saveData();
+  renderUI();
+}
+
+/* ================================================================
+   THUẬT TOÁN BỐC THĂM THỤY SĨ HỖ TRỢ 5, 6, 7, 8, 9, 11 VÁN
+   ================================================================ */
+function pairNextRound() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (d.players.length < 2) { alert("Cần tối thiểu 2 VĐV để bốc thăm!"); return; }
+  if (d.curRnd >= d.totalRounds) { alert("Đã hoàn thành đủ " + d.totalRounds + " vòng đấu của bảng này!"); return; }
+  if (d.curRnd > 0 && !d.rounds[d.curRnd].locked) {
+    alert("Hãy khóa kết quả Vòng " + d.curRnd + " trước khi sang vòng kế tiếp!");
+    return;
+  }
+
+  if (d.curRnd >= d.players.length - 1 && d.players.length % 2 === 0) {
+    if (!confirm("Lưu ý: Bảng có " + d.players.length + " VĐV đã đấu " + d.curRnd + " ván (đã gặp hết nhau). Bốc thăm tiếp sẽ phải gặp lại đối thủ cũ. Bạn vẫn muốn tiếp tục?")) {
+      return;
+    }
+  }
+
+  var nextR = d.curRnd + 1;
+  calcScore(d);
+
+  var list = [];
+  for (var i = 0; i < d.players.length; i++) list.push(d.players[i]);
+  list.sort(function(a, b) { return b.score - a.score || Math.random() - 0.5; });
+
+  var bye = null;
+  if (list.length % 2 !== 0) {
+    for (var i = list.length - 1; i >= 0; i--) {
+      var hasBye = false;
+      for (var j = 0; j < list[i].hist.length; j++) {
+        if (list[i].hist[j].opp === 'BYE') { hasBye = true; break; }
+      }
+      if (!hasBye) {
+        bye = list.splice(i, 1)[0];
+        break;
+      }
+    }
+    if (!bye) bye = list.pop();
+  }
+
+  var pairs = [];
+  if (nextR === 1) {
+    list.sort(function() { return Math.random() - 0.5; });
+    for (var i = 0; i < list.length; i += 2) {
+      pairs.push({ w: list[i].id, b: list[i + 1].id });
+    }
+  } else {
+    pairs = fullSwissSolver(list);
+    if (!pairs) {
+      pairs = fallbackPair(list);
+    }
+  }
+
+  var fullPairings = [];
+  var b = 1;
+  for (var i = 0; i < pairs.length; i++) {
+    fullPairings.push({ board: b++, w: pairs[i].w, b: pairs[i].b, res: null });
+  }
+  if (bye) {
+    fullPairings.push({ board: b++, w: bye.id, b: 'BYE', res: '1-0' });
+  }
+
+  d.rounds[nextR] = { round: nextR, locked: false, pairings: fullPairings };
+  d.curRnd = nextR;
+  viewRoundNum = nextR;
+  calcScore(d);
+  saveData();
+  renderUI();
+}
+
+function fullSwissSolver(playersList) {
+  function getColorBalance(p) {
+    var w = 0, b = 0;
+    for (var k = 0; k < p.hist.length; k++) {
+      if (p.hist[k].color === 'W') w++;
+      if (p.hist[k].color === 'B') b++;
+    }
+    return w - b;
+  }
+
+  function getOpponents(p) {
+    var opps = [];
+    for (var k = 0; k < p.hist.length; k++) opps.push(p.hist[k].opp);
+    return opps;
+  }
+
+  function solve(remaining) {
+    if (remaining.length === 0) return [];
+    var p1 = remaining[0];
+    var met = getOpponents(p1);
+
+    var candidates = [];
+    for (var i = 1; i < remaining.length; i++) {
+      var p2 = remaining[i];
+      var already = false;
+      for (var m = 0; m < met.length; m++) {
+        if (met[m] === p2.id) { already = true; break; }
+      }
+      if (!already) {
+        var scoreDiff = Math.abs(p1.score - p2.score);
+        candidates.push({ idx: i, p: p2, diff: scoreDiff });
+      }
+    }
+
+    candidates.sort(function(a, b) { return a.diff - b.diff; });
+
+    for (var c = 0; c < candidates.length; c++) {
+      var chosen = candidates[c];
+      var nextRemaining = [];
+      for (var r = 0; r < remaining.length; r++) {
+        if (r !== 0 && r !== chosen.idx) nextRemaining.push(remaining[r]);
+      }
+
+      var subSolution = solve(nextRemaining);
+      if (subSolution !== null) {
+        var bal1 = getColorBalance(p1);
+        var bal2 = getColorBalance(chosen.p);
+        var wId = p1.id, bId = chosen.p.id;
+        if (bal1 > bal2) { wId = chosen.p.id; bId = p1.id; }
+        return [{ w: wId, b: bId }].concat(subSolution);
+      }
+    }
+    return null;
+  }
+
+  return solve(playersList);
+}
+
+function fallbackPair(list) {
+  var res = [];
+  for (var i = 0; i < list.length; i += 2) {
+    res.push({ w: list[i].id, b: list[i + 1].id });
+  }
+  return res;
+}
+
+function calcScore(d) {
+  for (var i = 0; i < d.players.length; i++) {
+    d.players[i].score = 0;
+    d.players[i].buch = 0;
+    d.players[i].sonn = 0;
+    d.players[i].hist = [];
+  }
+
+  for (var rKey in d.rounds) {
+    var rnd = d.rounds[rKey];
+    for (var i = 0; i < rnd.pairings.length; i++) {
+      var m = rnd.pairings[i];
+      var pw = null, pb = null;
+      for (var p = 0; p < d.players.length; p++) {
+        if (d.players[p].id === m.w) pw = d.players[p];
+        if (d.players[p].id === m.b) pb = d.players[p];
+      }
+
+      if (m.b === 'BYE') {
+        if (pw) { pw.score += 1; pw.hist.push({ r: rnd.round, opp: 'BYE', sc: 1, color: '-' }); }
+        continue;
+      }
+      if (!m.res) continue;
+      var sw = (m.res === '1-0') ? 1 : (m.res === '0.5-0.5' ? 0.5 : 0);
+      var sb = (m.res === '0-1') ? 1 : (m.res === '0.5-0.5' ? 0.5 : 0);
+      if (pw) { pw.score += sw; pw.hist.push({ r: rnd.round, opp: m.b, sc: sw, color: 'W' }); }
+      if (pb) { pb.score += sb; pb.hist.push({ r: rnd.round, opp: m.w, sc: sb, color: 'B' }); }
+    }
+  }
+
+  var pMap = {};
+  for (var i = 0; i < d.players.length; i++) pMap[d.players[i].id] = d.players[i];
+
+  for (var i = 0; i < d.players.length; i++) {
+    var p = d.players[i];
+    for (var h = 0; h < p.hist.length; h++) {
+      var item = p.hist[h];
+      if (item.opp !== 'BYE' && pMap[item.opp]) {
+        var opp = pMap[item.opp];
+        p.buch += opp.score;
+        p.sonn += (item.sc === 1) ? opp.score : (item.sc === 0.5 ? opp.score * 0.5 : 0);
+      }
+    }
+  }
+}
+
+function checkValid5() {
+  var d = App.divisions[curDiv];
+  var r = viewRoundNum;
+  if (!d || !d.rounds[r]) return;
+  var rnd = d.rounds[r];
+  var pMap = {};
+  for (var p = 0; p < d.players.length; p++) pMap[d.players[p].id] = d.players[p];
+
+  var duplicateOpps = [];
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    var m = rnd.pairings[i];
+    if (m.b === 'BYE') continue;
+    for (var prev = 1; prev < r; prev++) {
+      var prevRnd = d.rounds[prev];
+      if (!prevRnd) continue;
+      for (var j = 0; j < prevRnd.pairings.length; j++) {
+        var pm = prevRnd.pairings[j];
+        if ((pm.w === m.w && pm.b === m.b) || (pm.w === m.b && pm.b === m.w)) {
+          var n1 = pMap[m.w] ? pMap[m.w].name : m.w;
+          var n2 = pMap[m.b] ? pMap[m.b].name : m.b;
+          duplicateOpps.push("Bàn " + m.board + ": " + n1 + " & " + n2 + " (đã gặp ở Vòng " + prev + ")");
+        }
+      }
+    }
+  }
+
+  var seenPlayers = {};
+  var duplicateInRound = [];
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    var m = rnd.pairings[i];
+    if (seenPlayers[m.w]) duplicateInRound.push(pMap[m.w] ? pMap[m.w].name : m.w);
+    seenPlayers[m.w] = true;
+    if (m.b !== 'BYE') {
+      if (seenPlayers[m.b]) duplicateInRound.push(pMap[m.b] ? pMap[m.b].name : m.b);
+      seenPlayers[m.b] = true;
+    }
+  }
+
+  var byeErrors = [];
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    var m = rnd.pairings[i];
+    if (m.b === 'BYE') {
+      for (var prev = 1; prev < r; prev++) {
+        var prevRnd = d.rounds[prev];
+        if (!prevRnd) continue;
+        for (var j = 0; j < prevRnd.pairings.length; j++) {
+          if (prevRnd.pairings[j].b === 'BYE' && prevRnd.pairings[j].w === m.w) {
+            byeErrors.push((pMap[m.w] ? pMap[m.w].name : m.w) + " đã nhận BYE ở Vòng " + prev);
+          }
+        }
+      }
+    }
+  }
+
+  var maxDiff = 0;
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    var m = rnd.pairings[i];
+    if (m.b === 'BYE') continue;
+    var scW = getScoreBeforeRound(d, m.w, r);
+    var scB = getScoreBeforeRound(d, m.b, r);
+    var diff = Math.abs(scW - scB);
+    if (diff > maxDiff) maxDiff = diff;
+  }
+
+  var unfin = 0;
+  for (var i = 0; i < rnd.pairings.length; i++) {
+    if (!rnd.pairings[i].res) unfin++;
+  }
+
+  if (duplicateOpps.length > 0 || duplicateInRound.length > 0 || byeErrors.length > 0) {
+    var errMsg = "⚠️ PHÁT HIỆN LỖI CẶP ĐẤU Ở VÒNG " + r + ":\n\n";
+    if (duplicateOpps.length > 0) errMsg += "❌ Trùng đối thủ cũ:\n• " + duplicateOpps.join("\n• ") + "\n\n";
+    if (duplicateInRound.length > 0) errMsg += "❌ VĐV xuất hiện 2 lần trong vòng: " + duplicateInRound.join(", ") + "\n\n";
+    if (byeErrors.length > 0) errMsg += "❌ Lỗi nhận BYE lặp lại: " + byeErrors.join(", ") + "\n";
+    alert(errMsg);
+    return;
+  }
+
+  var okMsg = "✔ KIỂM TRA 5 LỚP VÒNG " + r + " / " + d.totalRounds + " — ĐẠT CHUẨN HỢP LỆ:\n\n" +
+    "1. Đối thủ: 100% các cặp đấu đều là 2 đối thủ CHƯA TỪNG GẶP NHAU.\n" +
+    "2. Quân số: Đủ " + d.players.length + " VĐV, không trùng lặp bàn đấu.\n" +
+    "3. Quy tắc BYE: Hợp lệ (không có VĐV nào nhận BYE quá 1 lần).\n" +
+    "4. Nhóm điểm: Chênh lệch điểm tối đa giữa 2 đối thủ là " + maxDiff + " điểm.\n" +
+    "5. Kết quả ván đấu: " + (unfin === 0 ? "Đã nhập đủ 100% kết quả các bàn." : "Đang còn " + unfin + " bàn chưa nhập kết quả.");
+
+  alert(okMsg);
+}
+
+function lockCurrentRound() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  var r = viewRoundNum;
+  d.rounds[r].locked = true;
+  calcScore(d);
+  saveData();
+  renderUI();
+  alert("Đã khóa thành công Vòng " + r + "!");
+}
+
+function unlockCurrentRound() {
+  if (!checkNotLockedAll()) return;
+  authAction = 'UNLOCK_ROUND';
+  document.getElementById('auth-title').innerHTML = "Mở Khóa Vòng " + viewRoundNum + " Để Sửa Điểm";
+  document.getElementById('box-reason').style.display = 'block';
+  document.getElementById('inp-pass').value = '';
+  document.getElementById('inp-reason').value = '';
+  document.getElementById('inp-actor').value = '';
+  openM('modal-auth');
+  setTimeout(function() { document.getElementById('inp-pass').focus(); }, 50);
+}
+
+function toggleLockAll() {
+  if (!requireAdmin()) return;
+  authAction = App.lockedAll ? 'UNLOCK_ALL' : 'LOCK_ALL';
+  document.getElementById('auth-title').innerHTML = App.lockedAll ? "Mở Khóa Toàn Giải" : "Khóa Toàn Giải";
+  document.getElementById('box-reason').style.display = App.lockedAll ? 'block' : 'none';
+  document.getElementById('inp-pass').value = '';
+  document.getElementById('inp-reason').value = '';
+  document.getElementById('inp-actor').value = '';
+  openM('modal-auth');
+  setTimeout(function() { document.getElementById('inp-pass').focus(); }, 50);
+}
+
+function doAuth() {
+  var pass = document.getElementById('inp-pass').value;
+  if (pass !== (App.pass || DEFAULT_ADMIN_PASS)) { alert("Sai mật khẩu BTC!"); return; }
+
+  var reason = document.getElementById('inp-reason').value.trim() || 'Điều chỉnh điểm số';
+  var actor = document.getElementById('inp-actor').value.trim() || 'Trọng tài';
+
+  if (authAction === 'UNLOCK_ROUND') {
+    var d = App.divisions[curDiv];
+    var r = viewRoundNum;
+    d.rounds[r].locked = false;
+    App.audits.unshift({ time: new Date().toLocaleString('vi-VN'), div: d.name, r: r, actor: actor, reason: reason });
+  } else if (authAction === 'LOCK_ALL') {
+    App.lockedAll = true;
+    alert("Toàn giải đã bị KHÓA!");
+  } else if (authAction === 'UNLOCK_ALL') {
+    App.lockedAll = false;
+    App.audits.unshift({ time: new Date().toLocaleString('vi-VN'), div: 'TOÀN GIẢI', r: '-', actor: actor, reason: reason });
+  }
+  saveData();
+  closeM('modal-auth');
+  renderUI();
+}
+
+function renderStandings(d) {
+  calcScore(d);
+  var list = [];
+  for (var i = 0; i < d.players.length; i++) list.push(d.players[i]);
+  list.sort(function(a, b) { return b.score - a.score || b.buch - a.buch || b.sonn - a.sonn; });
+
+  var tb = document.getElementById('standings-tbody');
+  var h = '';
+  for (var idx = 0; idx < list.length; idx++) {
+    var p = list[idx];
+    h += '<tr>' +
+      '<td class="text-center"><strong>' + (idx + 1) + '</strong></td>' +
+      '<td>' + escHtml(p.id) + '</td>' +
+      '<td><strong>' + escHtml(p.name) + '</strong></td>' +
+      '<td class="text-center">' + escHtml(p.cls || '-') + '</td>' +
+      '<td class="text-center"><span class="badge">' + p.score + '</span></td>' +
+      '<td class="text-center">' + p.buch.toFixed(1) + '</td>' +
+      '<td class="text-center">' + p.sonn.toFixed(2) + '</td>' +
+      '<td class="text-center">' + p.hist.length + '</td>' +
+    '</tr>';
+  }
+  tb.innerHTML = h || '<tr><td colspan="8" class="text-center" style="color:#64748b;">Chưa có VĐV nào trong bảng đấu này.</td></tr>';
+}
+
+function exportStandingsCsv() {
+  var d = App.divisions[curDiv];
+  if (!d) return;
+  calcScore(d);
+  var list = [];
+  for (var i = 0; i < d.players.length; i++) list.push(d.players[i]);
+  list.sort(function(a, b) { return b.score - a.score || b.buch - a.buch || b.sonn - a.sonn; });
+
+  var rows = [['Hang', 'Ma VDV', 'Ho va Ten', 'Lop', 'Diem', 'Buchholz', 'Sonneborn-Berger', 'So van']];
+  for (var idx = 0; idx < list.length; idx++) {
+    var p = list[idx];
+    rows.push([idx + 1, p.id, p.name, p.cls || '', p.score, p.buch.toFixed(1), p.sonn.toFixed(2), p.hist.length]);
+  }
+
+  var csvLines = [];
+  for (var r = 0; r < rows.length; r++) {
+    var escaped = [];
+    for (var c = 0; c < rows[r].length; c++) {
+      var cell = String(rows[r][c]).replace(/"/g, '""');
+      escaped.push('"' + cell + '"');
+    }
+    csvLines.push(escaped.join(','));
+  }
+
+  var blob = new Blob(['\uFEFF' + csvLines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  a.download = 'BXH_' + d.name.replace(/[^a-zA-Z0-9\u00C0-\u1EF9]+/g, '_') + '_V' + d.curRnd + '.csv';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+}
+
+function renderPlayers(d) {
+  var tb = document.getElementById('players-tbody');
+  var h = '';
+  for (var idx = 0; idx < d.players.length; idx++) {
+    var p = d.players[idx];
+    var delCell = isAdminLoggedIn
+      ? '<button class="btn btn-sm btn-red" onclick="delPlayer(\'' + escHtml(p.id) + '\')">Xóa</button>'
+      : '<span style="color:#94a3b8; font-size:0.76rem;">—</span>';
+    h += '<tr>' +
+      '<td class="text-center">' + (idx + 1) + '</td>' +
+      '<td>' + escHtml(p.id) + '</td>' +
+      '<td><strong>' + escHtml(p.name) + '</strong></td>' +
+      '<td class="text-center">' + escHtml(p.cls || '-') + '</td>' +
+      '<td class="text-center no-print">' + delCell + '</td>' +
+    '</tr>';
+  }
+  tb.innerHTML = h || '<tr><td colspan="5" class="text-center" style="color:#64748b;">Chưa có VĐV nào trong bảng đấu này.</td></tr>';
+}
+
+function openAddPlayer() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (d && d.curRnd > 0) {
+    alert("Bảng đấu đã bắt đầu thi đấu Vòng 1, không thể thêm VĐV mới!");
+    return;
+  }
+  document.getElementById('inp-pname').value = '';
+  document.getElementById('inp-pclass').value = '';
+  openM('modal-player');
+  setTimeout(function() { document.getElementById('inp-pname').focus(); }, 50);
+}
+
+function savePlayer() {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  var name = document.getElementById('inp-pname').value.trim();
+  var cls = document.getElementById('inp-pclass').value.trim();
+  if (!name) { alert("Nhập họ tên VĐV!"); return; }
+
+  var num = d.players.length + 1;
+  var id = 'V' + (num < 10 ? '0' + num : num);
+  d.players.push({ id: id, name: name, cls: cls, score: 0, buch: 0, sonn: 0, hist: [] });
+  saveData();
+  closeM('modal-player');
+  renderUI();
+}
+
+function delPlayer(id) {
+  if (!checkNotLockedAll()) return;
+  var d = App.divisions[curDiv];
+  if (d.curRnd > 0) { alert("Vòng đấu đã diễn ra, không thể xóa VĐV!"); return; }
+  var nextList = [];
+  for (var i = 0; i < d.players.length; i++) {
+    if (d.players[i].id !== id) nextList.push(d.players[i]);
+  }
+  d.players = nextList;
+  saveData();
+  renderUI();
+}
+
+function resetAllData() {
+  if (!checkNotLockedAll()) return;
+  if (!confirm("Bạn có chắc chắn muốn xóa toàn bộ dữ liệu và các bảng đấu để lập giải mới hoàn toàn không?")) return;
+  var keepPass = App.pass || DEFAULT_ADMIN_PASS;
+  App.divOrder = [];
+  App.divisions = {};
+  App.audits = [];
+  App.lockedAll = false;
+  App.pass = keepPass;
+  curDiv = null;
+  saveData();
+  switchView('DASH');
+  renderUI();
+}
+
+function openAudit() {
+  var tb = document.getElementById('audit-tbody');
+  if (App.audits.length === 0) {
+    tb.innerHTML = '<tr><td colspan="5" class="text-center" style="color:#64748b;">Chưa có điều chỉnh nào.</td></tr>';
+  } else {
+    var h = '';
+    for (var i = 0; i < App.audits.length; i++) {
+      var a = App.audits[i];
+      h += '<tr><td>' + escHtml(a.time) + '</td><td>' + escHtml(a.div) + '</td><td class="text-center">' + escHtml(a.r) + '</td><td>' + escHtml(a.actor) + '</td><td>' + escHtml(a.reason) + '</td></tr>';
+    }
+    tb.innerHTML = h;
+  }
+  openM('modal-audit');
+}
+
+/* ================================================================
+   SAO LƯU & KHÔI PHỤC DỮ LIỆU GIẢI ĐẤU (.json)
+   ================================================================ */
+function openBackupModal() {
+  if (!requireAdmin()) return;
+  openM('modal-backup');
+}
+
+function exportBackupJson() {
+  if (!requireAdmin()) return;
+  var payload = {
+    appVersion: 'HOAINAM_SCHOOLCHESS_WEB_V2',
+    exportedAt: new Date().toISOString(),
+    App: App,
+    RegSheet: RegSheet
+  };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  a.href = url;
+  var stamp = new Date().toISOString().slice(0, 10);
+  a.download = 'HOAINAM_SCHOOLCHESS_BACKUP_' + stamp + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+}
+
+function importBackupJson(inputEl) {
+  if (!checkNotLockedAll()) { inputEl.value = ''; return; }
+  var file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var parsed = JSON.parse(e.target.result);
+      var nextApp = parsed.App || parsed;
+      if (!nextApp || !nextApp.divisions || !Array.isArray(nextApp.divOrder)) {
+        throw new Error("Cấu trúc file sao lưu không hợp lệ.");
+      }
+      if (!confirm("Khôi phục từ file sao lưu sẽ ghi đè dữ liệu giải đấu hiện tại. Bạn có muốn tiếp tục?")) {
+        inputEl.value = '';
+        return;
+      }
+      var keepPass = App.pass || DEFAULT_ADMIN_PASS;
+      App = nextApp;
+      if (!App.pass || App.pass === '123') App.pass = keepPass;
+      if (parsed.RegSheet && parsed.RegSheet.CV && parsed.RegSheet.CT) {
+        RegSheet = parsed.RegSheet;
+        saveRegData();
+      }
+      curDiv = App.divOrder.length > 0 ? App.divOrder[0] : null;
+      saveData();
+      closeM('modal-backup');
+      switchView('DASH');
+      renderUI();
+      alert("Đã khôi phục dữ liệu giải đấu thành công (" + App.divOrder.length + " bảng đấu)!");
+    } catch (err) {
+      alert("Không thể đọc file sao lưu: " + err.message);
+    }
+    inputEl.value = '';
+  };
+  reader.readAsText(file);
+}
+
+function openM(id) { document.getElementById(id).className = 'modal open'; }
+function closeM(id) { document.getElementById(id).className = 'modal'; }
+
+window.addEventListener('click', function(e) {
+  if (e.target && e.target.classList && e.target.classList.contains('modal')) {
+    e.target.className = 'modal';
+  }
+});
+
+initData();
+renderUI();
+</script>
+</body>
+</html>
